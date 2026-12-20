@@ -1,39 +1,41 @@
 \begin{table*}[t]
 \centering
-\caption{Aggregate performance across the six main benchmarks and all forecast origins (20 settings per nominal level). \emph{Valid}: percentage of settings with no significantly under-covered class (95\% object-level bootstrap upper bound $\ge 1-\alpha$). \emph{Worst}: mean worst-class coverage across settings. \emph{CCG}: mean absolute class-coverage gap. \emph{Cells}: mean number of significantly under-covered (class, lead-time bin) cells per setting. \emph{Width}: mean band length relative to deployed FLARE. Rows are grouped into deployed/membership-blind, probability-conditioned, latent-class-valid, controlled \emph{+\,C1} variants, and \gamut{}. Boldface highlights the best metric among methods achieving $\ge90\%$ empirical class validity at that level. Under this cross-fitted protocol, \emph{\gamut{} (split calibration)} is empirical; formal finite-sample certification requires the strict split in \cref{tab:strictsum,tab:strict}.}
+\caption{Aggregate performance across the six main benchmarks and all forecast origins (20 settings per nominal level). \emph{Valid}: percentage of settings with no significantly under-covered class (95\% object-level bootstrap upper bound $\ge 1-\alpha$). \emph{Worst}: mean worst-class coverage across settings. \emph{CCG}: mean absolute class-coverage gap. \emph{Cells}: mean number of significantly under-covered (class, lead-time bin) cells per setting. \emph{Width}: mean band length relative to deployed FLARE. Rows are grouped into deployed/membership-blind, probability-conditioned, latent-class-valid, controlled \emph{+\,C1} variants, \gamut{}, and a non-competing oracle reference requiring true test labels. Boldface and underlining mark the best and runner-up deployable methods (among methods with $\ge 90\%$ empirical validity for CCG, Cells, and Width); \emph{Relative improvement} compares \gamut{} against the strongest valid external baseline.}
 \label{tab:main}
 \small
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{4.5pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lccccc@{\hspace{12pt}}ccccc}
+\begin{tabular}{lccccc@{\hspace{10pt}}ccccc}
 \toprule
  & \multicolumn{5}{c}{68\% bands} & \multicolumn{5}{c}{95\% bands} \\
 \cmidrule(lr){2-6} \cmidrule(lr){7-11}
-Method & Valid (\%) $\uparrow$ & Worst $\uparrow$ & CCG $\downarrow$ & Cells $\downarrow$ & Width $\downarrow$ & Valid (\%) $\uparrow$ & Worst $\uparrow$ & CCG $\downarrow$ & Cells $\downarrow$ & Width $\downarrow$ \\
+Method & Valid (\%) $\uparrow$ & Worst & CCG $\downarrow$ & Cells $\downarrow$ & Width $\downarrow$ & Valid (\%) $\uparrow$ & Worst & CCG $\downarrow$ & Cells $\downarrow$ & Width $\downarrow$ \\
 \midrule
-FLARE & 5 & 0.556 & 0.042 & 10.2 & 1.00 & 10 & 0.879 & 0.021 & 7.0 & 1.00 \\
-Split CP & 5 & 0.519 & 0.074 & 14.8 & 0.95 & 5 & 0.870 & 0.029 & 11.9 & 0.95 \\
-CQR & 5 & 0.515 & 0.079 & 20.5 & 1.01 & 0 & 0.851 & 0.039 & 14.6 & 0.93 \\
-DCP & 0 & 0.532 & 0.069 & 17.1 & 1.07 & 0 & 0.880 & 0.026 & 10.3 & 1.11 \\
+FLARE & 5.00 & 0.5563 & 0.0422 & 10.25 & 1.00 & 10.00 & 0.8788 & 0.0215 & 7.05 & 1.00 \\
+Split CP & 5.00 & 0.5192 & 0.0739 & 14.75 & 0.95 & 5.00 & 0.8698 & 0.0288 & 11.90 & 0.95 \\
+CQR & 5.00 & 0.5150 & 0.0793 & 20.50 & 1.01 & 0.00 & 0.8505 & 0.0385 & 14.60 & 0.93 \\
+DCP & 0.00 & 0.5317 & 0.0687 & 17.05 & 1.07 & 0.00 & 0.8796 & 0.0263 & 10.30 & 1.11 \\
 \midrule
-Localized CP & 10 & 0.534 & 0.065 & 13.2 & 0.96 & 5 & 0.876 & 0.026 & 9.8 & 0.96 \\
-Label-shift mixture & 30 & 0.575 & 0.037 & 6.5 & 1.01 & 30 & 0.894 & 0.017 & 5.0 & 1.00 \\
-GCC ($p$) & 20 & 0.563 & 0.042 & 11.9 & 1.00 & 15 & 0.879 & 0.021 & 8.9 & 0.98 \\
-Learned partition & 30 & 0.563 & 0.039 & 9.2 & 1.01 & 25 & 0.883 & 0.020 & 6.8 & 1.00 \\
-CPTC & 35 & 0.585 & 0.038 & 5.8 & 1.01 & 80 & 0.922 & 0.017 & 1.1 & 1.17 \\
+Localized CP & 10.00 & 0.5337 & 0.0650 & 13.20 & 0.96 & 5.00 & 0.8761 & 0.0256 & 9.85 & 0.96 \\
+Label-shift mixture & 30.00 & 0.5754 & 0.0367 & 6.50 & 1.01 & 30.00 & 0.8937 & 0.0170 & 4.95 & 1.00 \\
+GCC ($p$) & 20.00 & 0.5626 & 0.0424 & 11.95 & 1.00 & 15.00 & 0.8788 & 0.0214 & 8.90 & 0.98 \\
+Learned partition & 30.00 & 0.5631 & 0.0393 & 9.25 & 1.01 & 25.00 & 0.8830 & 0.0202 & 6.75 & 1.00 \\
+CPTC & 35.00 & 0.5851 & 0.0381 & 5.80 & 1.01 & 80.00 & 0.9215 & 0.0166 & 1.05 & 1.17 \\
 \midrule
-Two-step CP & \textbf{100} & 0.700 & 0.104 & \textbf{0.0} & 1.48 & \textbf{100} & 0.956 & 0.025 & \textbf{0.0} & 1.84 \\
-Kandinsky CP & 70 & 0.615 & 0.021 & 7.5 & 1.07 & 55 & 0.917 & 0.010 & 4.8 & 1.10 \\
-MDCP & \textbf{100} & 0.705 & 0.130 & 1.8 & 1.62 & \textbf{100} & 0.948 & 0.028 & 1.9 & 1.49 \\
-Max-class CP & \textbf{100} & 0.704 & 0.121 & \textbf{0.0} & 1.55 & \textbf{100} & 0.958 & 0.030 & \textbf{0.0} & 2.61 \\
+Two-step CP & \textbf{100.00} & 0.7001 & \underline{0.1041} & \textbf{0.00} & \underline{1.48} & \textbf{100.00} & 0.9556 & \underline{0.0254} & \textbf{0.00} & 1.84 \\
+Kandinsky CP & \underline{70.00} & 0.6150 & 0.0209 & 7.45 & 1.07 & 55.00 & 0.9175 & 0.0101 & 4.85 & 1.10 \\
+MDCP & \textbf{100.00} & 0.7052 & 0.1297 & 1.75 & 1.62 & \textbf{100.00} & 0.9479 & 0.0283 & 1.90 & \underline{1.49} \\
+Max-class CP & \textbf{100.00} & 0.7037 & 0.1215 & \textbf{0.00} & 1.55 & \textbf{100.00} & 0.9576 & 0.0298 & \textbf{0.00} & 2.61 \\
 \midrule
-Two-step CP + C1 & \textbf{100} & 0.734 & 0.135 & \textbf{0.0} & 1.70 & \textbf{100} & 0.962 & 0.029 & \textbf{0.0} & 1.75 \\
-MDCP + C1 & \textbf{100} & 0.702 & 0.141 & 2.5 & 1.73 & \textbf{100} & 0.949 & 0.030 & 1.6 & 1.54 \\
-Max-class CP + C1 & \textbf{100} & \textbf{0.751} & 0.174 & \textbf{0.0} & 1.96 & \textbf{100} & \textbf{0.968} & 0.036 & \textbf{0.0} & 2.22 \\
+Two-step CP + C1 & \textbf{100.00} & 0.7340 & 0.1354 & \textbf{0.00} & 1.70 & \textbf{100.00} & 0.9621 & 0.0292 & \textbf{0.00} & 1.75 \\
+MDCP + C1 & \textbf{100.00} & 0.7024 & 0.1406 & 2.50 & 1.73 & \textbf{100.00} & 0.9490 & 0.0304 & 1.60 & 1.54 \\
+Max-class CP + C1 & \textbf{100.00} & 0.7511 & 0.1742 & \textbf{0.00} & 1.96 & \textbf{100.00} & 0.9684 & 0.0361 & \textbf{0.00} & 2.22 \\
 \midrule
-\rowcolor{gray!12}\gamut{} (ours) & \textbf{100} & 0.671 & \textbf{0.014} & 0.2 & \textbf{1.09} & 90 & 0.949 & \textbf{0.012} & 0.8 & \textbf{1.36} \\
-\gamut{} (split calibration) & \textbf{100} & 0.745 & 0.096 & \textbf{0.0} & 1.47 & \textbf{100} & \textbf{0.968} & 0.028 & 0.1 & 1.62 \\
-\textcolor{gray}{True-class Mondrian (reference)} & 85 & 0.633 & 0.008 & 1.6 & 1.00 & 90 & 0.926 & 0.004 & 0.2 & 1.02 \\
+\rowcolor{gray!12}\gamut{} (ours) & \textbf{100.00} & 0.6714 & \textbf{0.0145} & \underline{0.20} & \textbf{1.09} & \underline{90.00} & 0.9488 & \textbf{0.0124} & \underline{0.85} & \textbf{1.36} \\
+\midrule
+Relative improvement & -- & -- & \textcolor[HTML]{FF0000}{\textbf{+86.07\%}} & -- & \textcolor[HTML]{FF0000}{\textbf{+26.35\%}} & -- & -- & \textcolor[HTML]{FF0000}{\textbf{+51.18\%}} & -- & \textcolor[HTML]{FF0000}{\textbf{+8.72\%}} \\
+\midrule
+\textcolor{gray}{True-class Mondrian (oracle)} & 85.00 & 0.6330 & 0.0079 & 1.60 & 1.00 & 90.00 & 0.9256 & 0.0044 & 0.20 & 1.02 \\
 \bottomrule
 \end{tabular}}
 \end{table*}

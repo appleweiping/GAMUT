@@ -1,28 +1,32 @@
 \begin{table}[!htbp]
 \centering
-\caption{Cross-conformal comparison of default \gamut{} (in-sample dual weights, object-level unit), calibration-split \gamut{} (whose formal finite-sample premise holds only under the strict split of \cref{tab:strictsum,tab:strict}), and point-unit \gamut{}: mean marginal coverage, worst-class coverage (minimum across origins), and band length relative to default \gamut{}.}
+\caption{Cross-conformal comparison of \gamut{} (ours; full calibration reuse, object-level unit), \gamut{} (split calibration; half-split threshold evaluation under cross-fitting, whose finite-sample premise holds strictly under the three-way split of \cref{tab:strictsum,tab:strict}), and \gamut{} (point-level unit): mean marginal coverage, worst-class coverage (min over origins), and width ratio.}
 \label{tab:cert}
 \scriptsize
 \begin{tabular}{llccc ccc ccc}
 \toprule
- & & \multicolumn{3}{c}{\gamut{}} & \multicolumn{3}{c}{\gamut{} (split calibration)} & \multicolumn{3}{c}{point-level unit} \\
+ & & \multicolumn{3}{c}{\gamut{} (ours)} & \multicolumn{3}{c}{\gamut{} (split calibration)} & \multicolumn{3}{c}{\gamut{} (point-level unit)} \\
 \cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
-Benchmark & Level & Marg. & Worst & W. & Marg. & Worst & W. & Marg. & Worst & W. \\
+Benchmark & Level & Marg. & Worst & Width & Marg. & Worst & Width & Marg. & Worst & Width \\
 \midrule
-ZTF-BTS & 68\% & 0.684 & 0.659 & 1.00 & 0.789 & 0.742 & 1.36 & 0.681 & 0.679 & 0.99 \\
-ZTF-BTS & 95\% & 0.952 & 0.942 & 1.00 & 0.987 & 0.971 & 1.60 & 0.951 & 0.943 & 0.99 \\
-PLAsTiCC-train & 68\% & 0.679 & 0.651 & 1.00 & 0.825 & 0.761 & 1.44 & 0.693 & 0.673 & 1.09 \\
-PLAsTiCC-train & 95\% & 0.952 & 0.926 & 1.00 & 0.987 & 0.971 & 1.20 & 0.960 & 0.944 & 1.00 \\
-PLAsTiCC-DDF & 68\% & 0.689 & 0.669 & 1.00 & 0.837 & 0.778 & 1.60 & 0.685 & 0.678 & 1.02 \\
-PLAsTiCC-DDF & 95\% & 0.955 & 0.940 & 1.00 & 0.987 & 0.967 & 1.90 & 0.953 & 0.945 & 0.96 \\
-StarLight & 68\% & 0.681 & 0.680 & 1.00 & 0.692 & 0.690 & 1.03 & 0.681 & 0.680 & 1.00 \\
-StarLight & 95\% & 0.950 & 0.950 & 1.00 & 0.957 & 0.955 & 1.06 & 0.950 & 0.950 & 1.00 \\
-ECG5000 & 68\% & 0.681 & 0.668 & 1.00 & 0.755 & 0.730 & 1.38 & 0.681 & 0.668 & 1.00 \\
-ECG5000 & 95\% & 0.974 & 0.963 & 1.00 & 0.968 & 0.946 & 0.57 & 0.974 & 0.963 & 1.00 \\
-ElecDevices & 68\% & 0.688 & 0.680 & 1.00 & 0.724 & 0.694 & 1.18 & 0.688 & 0.680 & 1.00 \\
-ElecDevices & 95\% & 0.951 & 0.950 & 1.00 & 0.964 & 0.957 & 1.18 & 0.951 & 0.950 & 1.00 \\
-Wafer & 68\% & 0.684 & 0.683 & 1.00 & 0.684 & 0.684 & 1.01 & 0.684 & 0.683 & 1.00 \\
-Wafer & 95\% & 0.951 & 0.950 & 1.00 & 0.953 & 0.953 & 1.03 & 0.951 & 0.950 & 1.00 \\
+ZTF-BTS & 68\% & 0.6843 & 0.6590 & 1.00 & 0.7895 & 0.7415 & 1.36 & 0.6810 & 0.6790 & 0.99 \\
+ZTF-BTS & 95\% & 0.9516 & 0.9421 & 1.00 & 0.9868 & 0.9711 & 1.60 & 0.9511 & 0.9435 & 0.99 \\
+PLAsTiCC-train & 68\% & 0.6785 & 0.6510 & 1.00 & 0.8247 & 0.7611 & 1.44 & 0.6928 & 0.6730 & 1.09 \\
+PLAsTiCC-train & 95\% & 0.9520 & 0.9260 & 1.00 & 0.9870 & 0.9715 & 1.20 & 0.9603 & 0.9435 & 1.00 \\
+PLAsTiCC-DDF & 68\% & 0.6892 & 0.6692 & 1.00 & 0.8369 & 0.7781 & 1.60 & 0.6852 & 0.6777 & 1.02 \\
+PLAsTiCC-DDF & 95\% & 0.9553 & 0.9403 & 1.00 & 0.9867 & 0.9666 & 1.90 & 0.9534 & 0.9445 & 0.96 \\
+StarLightCurves & 68\% & 0.6809 & 0.6800 & 1.00 & 0.6923 & 0.6904 & 1.03 & 0.6809 & 0.6800 & 1.00 \\
+StarLightCurves & 95\% & 0.9504 & 0.9501 & 1.00 & 0.9568 & 0.9551 & 1.06 & 0.9504 & 0.9501 & 1.00 \\
+ECG5000 & 68\% & 0.6808 & 0.6680 & 1.00 & 0.7549 & 0.7304 & 1.38 & 0.6808 & 0.6680 & 1.00 \\
+ECG5000 & 95\% & 0.9742 & 0.9633 & 1.00 & 0.9681 & 0.9462 & 0.57 & 0.9742 & 0.9633 & 1.00 \\
+ElectricDevices & 68\% & 0.6879 & 0.6801 & 1.00 & 0.7242 & 0.6940 & 1.18 & 0.6879 & 0.6801 & 1.00 \\
+ElectricDevices & 95\% & 0.9512 & 0.9496 & 1.00 & 0.9644 & 0.9566 & 1.18 & 0.9512 & 0.9496 & 1.00 \\
+Wafer & 68\% & 0.6845 & 0.6827 & 1.00 & 0.6841 & 0.6837 & 1.01 & 0.6845 & 0.6827 & 1.00 \\
+Wafer & 95\% & 0.9507 & 0.9504 & 1.00 & 0.9535 & 0.9531 & 1.03 & 0.9507 & 0.9504 & 1.00 \\
+PLAsTiCC-WFD-02 & 68\% & 0.7076 & 0.6651 & 1.00 & 0.8264 & 0.7660 & 1.38 & 0.7073 & 0.6778 & 1.02 \\
+PLAsTiCC-WFD-02 & 95\% & 0.9706 & 0.9417 & 1.00 & 0.9864 & 0.9672 & 1.05 & 0.9634 & 0.9445 & 0.90 \\
+PLAsTiCC-WFD-03 & 68\% & 0.6986 & 0.6695 & 1.00 & 0.8182 & 0.7660 & 1.40 & 0.6939 & 0.6772 & 1.00 \\
+PLAsTiCC-WFD-03 & 95\% & 0.9681 & 0.9491 & 1.00 & 0.9927 & 0.9681 & 1.49 & 0.9649 & 0.9492 & 0.98 \\
 \bottomrule
 \end{tabular}
 \end{table}

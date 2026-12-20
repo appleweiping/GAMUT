@@ -1,23 +1,23 @@
 \begin{table}[!htbp]
 \centering
-\caption{Observation study on ZTF-BTS: FLARE's bands by origin. Per-class coverage (point-pooled), coverage of correctly and incorrectly classified objects, the misclassified fraction, and the best worst-class coverage among the probability-conditioned methods.}
+\caption{Observation study on ZTF-BTS: FLARE's forecast bands across origins, reporting point-pooled marginal and per-class coverage, coverage on correctly versus incorrectly classified objects, the misclassified fraction, and the highest worst-class coverage among all five probability-conditioned baselines.}
 \label{tab:observation}
 \scriptsize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llccccccccccl}
 \toprule
-Level & Origin (d) & Marg. & SN Ia & SN CC & SLSN & AGN & TDE & CV & Correct & Miscl. & Miscl. frac. & Best prob.-conditioned worst \\
+Level & Origin (d) & Marg. & SN Ia & CC SN & SLSN & AGN & TDE & CV & Correct & Miscl. & Miscl. frac. & Best prob.-conditioned worst \\
 \midrule
-68\% & 5 & 0.680 & 0.69 & 0.67 & 0.53 & 0.66 & 0.59 & 0.65 & 0.70 & 0.61 & 25\% & 0.551 (label-shift mixture) \\
-68\% & 10 & 0.680 & 0.71 & 0.63 & 0.51 & 0.69 & 0.54 & 0.64 & 0.71 & 0.56 & 20\% & 0.541 (label-shift mixture) \\
-68\% & 15 & 0.680 & 0.72 & 0.63 & 0.53 & 0.65 & 0.57 & 0.62 & 0.71 & 0.53 & 17\% & 0.590 (CPTC) \\
-68\% & 20 & 0.680 & 0.71 & 0.63 & 0.61 & 0.69 & 0.60 & 0.64 & 0.70 & 0.54 & 15\% & 0.633 (CPTC) \\
-68\% & 30 & 0.680 & 0.69 & 0.67 & 0.61 & 0.68 & 0.66 & 0.64 & 0.69 & 0.59 & 10\% & 0.639 (CPTC) \\
-95\% & 5 & 0.949 & 0.96 & 0.94 & 0.85 & 0.93 & 0.90 & 0.93 & 0.96 & 0.92 & 25\% & 0.894 (CPTC) \\
-95\% & 10 & 0.949 & 0.97 & 0.92 & 0.84 & 0.95 & 0.90 & 0.91 & 0.96 & 0.89 & 20\% & 0.877 (CPTC) \\
-95\% & 15 & 0.950 & 0.97 & 0.92 & 0.89 & 0.95 & 0.87 & 0.90 & 0.96 & 0.88 & 17\% & 0.923 (CPTC) \\
-95\% & 20 & 0.949 & 0.97 & 0.92 & 0.91 & 0.96 & 0.90 & 0.90 & 0.96 & 0.88 & 15\% & 0.940 (CPTC) \\
-95\% & 30 & 0.949 & 0.96 & 0.94 & 0.91 & 0.95 & 0.95 & 0.88 & 0.95 & 0.90 & 10\% & 0.950 (CPTC) \\
+68\% & 5 & 0.6801 & 0.6929 & 0.6695 & 0.5304 & 0.6608 & 0.5872 & 0.6493 & 0.7042 & 0.6095 & 25.45\% & 0.5512 (Label-shift mixture) \\
+68\% & 10 & 0.6800 & 0.7136 & 0.6294 & 0.5142 & 0.6930 & 0.5428 & 0.6371 & 0.7093 & 0.5604 & 19.70\% & 0.5405 (Label-shift mixture) \\
+68\% & 15 & 0.6800 & 0.7164 & 0.6291 & 0.5336 & 0.6503 & 0.5725 & 0.6239 & 0.7110 & 0.5297 & 17.05\% & 0.5896 (CPTC) \\
+68\% & 20 & 0.6802 & 0.7109 & 0.6343 & 0.6106 & 0.6926 & 0.6028 & 0.6379 & 0.7039 & 0.5408 & 14.51\% & 0.6326 (CPTC) \\
+68\% & 30 & 0.6797 & 0.6931 & 0.6668 & 0.6146 & 0.6827 & 0.6604 & 0.6352 & 0.6902 & 0.5863 & 10.11\% & 0.6389 (CPTC) \\
+95\% & 5 & 0.9494 & 0.9572 & 0.9437 & 0.8523 & 0.9298 & 0.9036 & 0.9260 & 0.9601 & 0.9180 & 25.45\% & 0.8935 (CPTC) \\
+95\% & 10 & 0.9493 & 0.9675 & 0.9233 & 0.8445 & 0.9491 & 0.9034 & 0.9132 & 0.9632 & 0.8928 & 19.70\% & 0.8766 (CPTC) \\
+95\% & 15 & 0.9495 & 0.9680 & 0.9235 & 0.8853 & 0.9456 & 0.8720 & 0.9005 & 0.9633 & 0.8823 & 17.05\% & 0.9232 (CPTC) \\
+95\% & 20 & 0.9494 & 0.9667 & 0.9240 & 0.9104 & 0.9554 & 0.9042 & 0.9014 & 0.9604 & 0.8843 & 14.51\% & 0.9395 (CPTC) \\
+95\% & 30 & 0.9493 & 0.9593 & 0.9393 & 0.9056 & 0.9532 & 0.9506 & 0.8810 & 0.9546 & 0.9018 & 10.11\% & 0.9501 (CPTC) \\
 \bottomrule
 \end{tabular}}
 \end{table}

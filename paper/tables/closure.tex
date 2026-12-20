@@ -1,38 +1,32 @@
 \begin{table}[!htbp]
 \centering
-\caption{Closure probability on FLARE's test split (calibrators fitted on its validation split): probability that the deployed 90\% set becomes a singleton after the object's real next detection. ECE with 15 equal-mass bins and its object-level 95\% bootstrap interval; slope: calibration slope (1 is ideal).}
+\caption{Next-observation set-closure probability on FLARE's ZTF-BTS test split (calibrators fitted on the validation split): probability that the deployed 90\% conformal classification set narrows to a singleton after the transient's real next detection. ECE uses 15 equal-mass bins with object-level 95\% bootstrap intervals; \emph{Slope} denotes logistic calibration slope ($1.00$ is ideal). Boldface and underlining mark the best and runner-up methods per origin; \emph{Relative improvement} compares our mixture against the strongest deployed baseline.}
 \label{tab:closure}
 \scriptsize
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{rlcccccc}
 \toprule
-Day & Score & ECE & 95\% CI & Brier & Log loss & AUC & Slope \\
+Day & Method & ECE $\downarrow$ & 95\% CI & Brier $\downarrow$ & Log loss $\downarrow$ & AUC $\uparrow$ & Slope \\
 \midrule
-5 & Deployed $p_{\rm singleton}$ (as shipped) & 0.071 & [0.058, 0.092] & 0.105 & 0.403 & 0.937 & 0.83 \\
-5 & \quad + Platt & 0.034 & [0.025, 0.052] & 0.099 & 0.324 & 0.937 & 0.98 \\
-5 & \quad + isotonic & 0.026 & [0.019, 0.044] & 0.098 & 0.321 & 0.936 & 0.95 \\
-5 & \quad + Venn--Abers & 0.023 & [0.019, 0.043] & 0.098 & 0.319 & 0.937 & 0.99 \\
-5 & Deployed at the real time + Venn--Abers & 0.026 & [0.020, 0.043] & 0.097 & 0.312 & 0.940 & 0.96 \\
-5 & Pooled forecaster, same residuals + Venn--Abers & 0.025 & [0.017, 0.041] & 0.080 & 0.256 & 0.959 & 0.95 \\
-5 & Argmax class only + Venn--Abers & 0.025 & [0.017, 0.041] & 0.078 & 0.255 & 0.959 & 0.95 \\
-5 & Class mixture, raw posterior + Venn--Abers & 0.021 & [0.016, 0.041] & 0.077 & 0.247 & 0.963 & 0.96 \\
-5 & Class mixture (ours), uncalibrated & 0.018 & [0.015, 0.039] & 0.076 & 0.268 & 0.963 & 0.85 \\
-5 & Class mixture (ours) + Venn--Abers & 0.023 & [0.017, 0.041] & 0.077 & 0.247 & 0.963 & 0.95 \\
-5 & Class-specific laws (post hoc), uncalibrated & 0.022 & [0.015, 0.039] & 0.076 & 0.271 & 0.963 & 0.84 \\
-5 & Class-specific laws (post hoc) + Venn--Abers & 0.026 & [0.016, 0.038] & 0.076 & 0.247 & 0.963 & 0.96 \\
+5 & Deployed $p_{\rm singleton}$ (as shipped) & 0.0712 & [0.0576, 0.0917] & 0.1050 & 0.4027 & 0.9365 & 0.83 \\
+5 & \quad + Platt & 0.0341 & [0.0251, 0.0519] & 0.0986 & 0.3240 & 0.9365 & 0.98 \\
+5 & \quad + Isotonic & 0.0258 & [0.0194, 0.0436] & 0.0977 & 0.3208 & 0.9365 & 0.95 \\
+5 & \quad + Venn--Abers & \textbf{0.0230} & [0.0189, 0.0428] & 0.0975 & 0.3192 & 0.9367 & 0.99 \\
+5 & Deployed at real next time + Venn--Abers & 0.0255 & [0.0204, 0.0434] & 0.0965 & 0.3116 & 0.9402 & 0.96 \\
+5 & Pooled empirical law + Venn--Abers & 0.0249 & [0.0173, 0.0406] & 0.0795 & 0.2560 & 0.9587 & 0.95 \\
+5 & \gamut{} argmax law + Venn--Abers & 0.0250 & [0.0166, 0.0408] & \underline{0.0776} & \underline{0.2545} & \underline{0.9588} & 0.95 \\
+\rowcolor{gray!12}5 & \gamut{} next-detection mixture + Venn--Abers (ours) & \underline{0.0235} & [0.0171, 0.0414] & \textbf{0.0769} & \textbf{0.2472} & \textbf{0.9630} & 0.95 \\
+5 & Relative improvement & -- & -- & \textcolor[HTML]{FF0000}{\textbf{+20.31\%}} & \textcolor[HTML]{FF0000}{\textbf{+20.67\%}} & \textcolor[HTML]{FF0000}{\textbf{+2.43\%}} & -- \\
 \midrule
-10 & Deployed $p_{\rm singleton}$ (as shipped) & 0.054 & [0.042, 0.070] & 0.078 & 0.356 & 0.955 & 0.73 \\
-10 & \quad + Platt & 0.032 & [0.024, 0.049] & 0.076 & 0.260 & 0.955 & 0.98 \\
-10 & \quad + isotonic & 0.015 & [0.014, 0.033] & 0.074 & 0.253 & 0.954 & 0.97 \\
-10 & \quad + Venn--Abers & 0.017 & [0.015, 0.036] & 0.074 & 0.254 & 0.954 & 1.01 \\
-10 & Deployed at the real time + Venn--Abers & 0.023 & [0.016, 0.036] & 0.069 & 0.232 & 0.964 & 1.07 \\
-10 & Pooled forecaster, same residuals + Venn--Abers & 0.019 & [0.011, 0.031] & 0.064 & 0.213 & 0.968 & 0.91 \\
-10 & Argmax class only + Venn--Abers & 0.020 & [0.016, 0.040] & 0.065 & 0.213 & 0.969 & 0.89 \\
-10 & Class mixture, raw posterior + Venn--Abers & 0.020 & [0.013, 0.034] & 0.063 & 0.202 & 0.973 & 0.96 \\
-10 & Class mixture (ours), uncalibrated & 0.022 & [0.015, 0.037] & 0.063 & 0.224 & 0.973 & 0.87 \\
-10 & Class mixture (ours) + Venn--Abers & 0.017 & [0.013, 0.034] & 0.064 & 0.203 & 0.973 & 0.96 \\
-10 & Class-specific laws (post hoc), uncalibrated & 0.020 & [0.014, 0.036] & 0.064 & 0.223 & 0.973 & 0.88 \\
-10 & Class-specific laws (post hoc) + Venn--Abers & 0.018 & [0.013, 0.034] & 0.063 & 0.202 & 0.973 & 0.98 \\
+10 & Deployed $p_{\rm singleton}$ (as shipped) & 0.0538 & [0.0422, 0.0696] & 0.0783 & 0.3556 & 0.9548 & 0.73 \\
+10 & \quad + Platt & 0.0323 & [0.0242, 0.0487] & 0.0756 & 0.2596 & 0.9548 & 0.98 \\
+10 & \quad + Isotonic & \textbf{0.0146} & [0.0139, 0.0334] & 0.0736 & 0.2529 & 0.9542 & 0.97 \\
+10 & \quad + Venn--Abers & 0.0170 & [0.0153, 0.0358] & 0.0738 & 0.2538 & 0.9542 & 1.01 \\
+10 & Deployed at real next time + Venn--Abers & 0.0229 & [0.0160, 0.0363] & 0.0692 & 0.2323 & 0.9637 & 1.07 \\
+10 & Pooled empirical law + Venn--Abers & 0.0187 & [0.0108, 0.0306] & \underline{0.0641} & \underline{0.2130} & 0.9684 & 0.91 \\
+10 & \gamut{} argmax law + Venn--Abers & 0.0201 & [0.0162, 0.0402] & 0.0648 & 0.2134 & \underline{0.9690} & 0.89 \\
+\rowcolor{gray!12}10 & \gamut{} next-detection mixture + Venn--Abers (ours) & \underline{0.0167} & [0.0131, 0.0342] & \textbf{0.0636} & \textbf{0.2029} & \textbf{0.9729} & 0.96 \\
+10 & Relative improvement & -- & -- & \textcolor[HTML]{FF0000}{\textbf{+8.09\%}} & \textcolor[HTML]{FF0000}{\textbf{+12.66\%}} & \textcolor[HTML]{FF0000}{\textbf{+0.95\%}} & -- \\
 \bottomrule
 \end{tabular}}
 \end{table}

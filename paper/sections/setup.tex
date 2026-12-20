@@ -1,11 +1,11 @@
-\section{Problem Formulation and Coverage-Gap Diagnosis}
+\section{Problem Setup and Coverage-Gap Diagnosis}
 \label{sec:setup}
 
 \paragraph{Problem Setting.}
 An object observed up to forecast origin $h$ has prefix features $x_0$, a latent class $Z\in[K]$, and $m$ future measurements $Y_j\in\R$ at lead times $\ell_j$ ($j=1,\dots,m$).
-Lead times are grouped into horizon cells $b$---contiguous unions of bins on FLARE's lead-time grid, equal to the grid itself unless calibration counts require merging (\cref{sec:c3})---and a band $C(x)\subseteq\R$ is issued at each query $x=(x_0,\ell)$.
+Lead times are grouped into horizon cells $b$---contiguous unions of bins on FLARE's lead-time grid, equal to the grid itself unless small-class calibration counts trigger merging (\cref{sec:c3})---and a band $C(x)\subseteq\R$ is issued at each query $x=(x_0,\ell)$.
 Because objects are the exchangeable units, we define coverage per object within each cell.
-Letting $m_b$ count the object's future points in cell $b$, the \emph{class-$c$ coverage in cell $b$} is
+Letting $m_b$ count the object's future detections in horizon cell $b$, the \emph{class-$c$ coverage in cell $b$} is
 \begin{equation}
 \label{eq:target}
 \begin{split}
@@ -15,7 +15,7 @@ Letting $m_b$ count the object's future points in cell $b$, the \emph{class-$c$ 
 \end{equation}
 We target $\cov_{c,b}(C)\ge 1-\alpha$ for all $(c,b)$, reporting both \cref{eq:target} and FLARE's point-pooled class coverage.
 Let $Q_b$ be the law of $(X,Z,Y)$ induced by drawing an object with $m_b\ge1$ and one of its cell-$b$ points uniformly at random, so $\cov_{c,b}(C)=Q_b(Y\in C(X)\mid Z=c)$, with posterior $p_c(x)=Q_b(Z=c\mid X=x)$, prior $\pi_{c,b}=Q_b(Z=c)$, and density $f_c(y\mid x)$.
-Calibration provides $n$ objects with known true classes $Z_i$ (e.g., from spectroscopy); at test time only an estimated posterior $\hat p(x_0)\in\Delta_K$ is available.
+Calibration provides $n$ objects with known true classes $Z_i$ (e.g., from spectroscopy), whereas at test time only an estimated posterior $\hat p(x_0)\in\Delta_K$ is observed from prefix data.
 
 \paragraph{Coverage-Gap Decomposition.}
 Let $M=\one\{Y\notin C(X)\}$, $m(x)=\P(M=1\mid X=x)$, and $m_c(x)=\P(M=1\mid X=x,Z=c)$ under any cell law $Q_b$.
@@ -39,20 +39,23 @@ Any calibration enforcing $\E[\hat p_c(X)(M-\alpha)]=0$---such as the randomised
 For Mondrian calibration by predicted class $L$ with exact cells, class-$c$ miscoverage is $\alpha+\E[\Cov(\one\{Z=c\},M\mid L)]/\pi_c-\sum_k\P(L=k\mid Z=c)\,\varepsilon_k$, with conformal slack $\varepsilon_k\in[0,1/(n_k+1)]$.
 \end{proposition}
 
-Since $m(x)=\sum_l p_l(x)m_l(x)$ (\cref{app:proofs}), $\Cov(\one\{Z=c\},M\mid X)>0$ whenever, at identical $X$, class $c$ is harder to cover than the classes it is confused with---the exact regime of rare, heterogeneous transients whose conditional laws $f_c$ are wider than SN~Ia's and whose small $\pi_c$ magnifies the shortfall.
-Escaping this covariance while $Z$ is uncertain requires weights varying with $y$, via $\P(Z=c\mid X,Y)$ \citep{bairaktari2025kandinsky} or predictive density mixtures (\cref{sec:oracle}).
-
-\paragraph{Empirical Diagnosis on ZTF-BTS.}
-\label{sec:observation}
-\Cref{fig:observation} evaluates our faithful re-implementation of FLARE on ZTF-BTS (\cref{sec:exp,app:protocol}).
-Marginal coverage stays within \ZTFflareMargDev{} of nominal at every origin, yet day-5 SLSN coverage is \ZTFflareSLSNsixtyeight{}, and misclassified objects reach \ZTFflareMisclsSixtyeight{} versus \ZTFflareCorrectSixtyeight{} when correctly classified.
-Soft probability conditioning raises worst-class coverage by at most \ZTFprobGainMax{} across all five probability-conditioned baselines (\cref{app:observation}), while on synthetic data with known laws \cref{eq:gap} predicts per-class coverage of all six single-interval methods within \SynPropGapErr{} (\cref{app:synthetic}).
+Since $m(x)=\sum_l p_l(x)m_l(x)$ (\cref{app:proofs}), $\Cov(\one\{Z=c\},M\mid X)>0$ whenever, at identical $X$, class $c$ is harder to cover than the classes it is confused with---the exact regime of rare, heterogeneous transients whose conditional laws $f_c$ are wider than SN~Ia's and whose small $\pi_c$ amplifies the shortfall.
+Escaping this covariance under latent $Z$ requires $y$-dependent weights via $\P(Z=c\mid X,Y)$ \citep{bairaktari2025kandinsky} or density mixtures (\cref{sec:oracle}).
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/observation.pdf}
 \vspace{-6pt}
-\caption{FLARE's nominal 68\% bands on ZTF-BTS across forecast origins. Left: point-pooled coverage by true spectroscopic class, showing early under-coverage of SLSNe, TDEs, and CVs. Right: coverage for correctly vs.\ incorrectly classified objects. Dashed lines mark 0.68.}
+\caption{FLARE's nominal 68\% bands on ZTF-BTS across forecast origins. Left: point-pooled coverage by true spectroscopic class, showing early under-coverage of SLSNe, TDEs, and CVs. Right: coverage for correctly versus incorrectly classified objects, with dashed lines indicating the nominal $0.68$ target level.}
 \label{fig:observation}
 \vspace{-6pt}
 \end{figure}
+
+\paragraph{Empirical Diagnosis on ZTF-BTS.}
+\label{sec:observation}
+We adopt FLARE on ZTF-BTS as our diagnostic probe because ZTF-BTS offers complete spectroscopic labels under severe prior imbalance, while FLARE exemplifies deployed pipelines pairing photometric classification with predicted-class Mondrian quantile bands.
+\Cref{fig:observation} evaluates our faithful FLARE re-implementation (\cref{sec:exp,app:protocol}).
+Specifically, marginal coverage stays within \ZTFflareMargDev{} of nominal across origins, yet day-5 SLSN coverage drops to \ZTFflareSLSNsixtyeight{}, and misclassified objects reach \ZTFflareMisclsSixtyeight{} versus \ZTFflareCorrectSixtyeight{} when correctly classified.
+Moreover, probability conditioning lifts worst-class coverage by at most \ZTFprobGainMax{} across five baselines (\cref{app:observation}), while on synthetic data \cref{eq:gap} predicts per-class coverage within \SynPropGapErr{} (\cref{app:synthetic}).
+Eliminating this covariance gap without worst-case class unions requires a superlevel set that reweights hypothesis-specific predictive densities across $y$ under per-class conformal risk control.
+Next, we detail our \gamut{} framework in \cref{sec:method}.

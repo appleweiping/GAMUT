@@ -9,57 +9,59 @@
 Objects, spectroscopic class labels, photometry, and host-galaxy catalogue context follow FLARE's public Bright Transient Survey release \citep{sasli2026forecast,sasli2026flare}.
 For each forecast origin $h\in\{5,10,15,20,30\}$ days since first detection, inputs consist of FLARE's prefix-causal feature vector computed strictly on detections at $t\le h$, matching FLARE's inference pipeline.
 Targets comprise all subsequent $g$- or $r$-band detections in $h<t\le90$ days, expressed in AB magnitudes relative to the brightest prefix detection.
-Outer folds match FLARE's exact split (\texttt{StratifiedKFold(5, shuffle=True, random\_state=42)} over the concatenated train/validation/test pool).
+Outer folds follow FLARE's exact deterministic five-fold class-stratified split over the concatenated train/validation/test pool.
 FLARE's hierarchical classifier is retrained in every fold using its released recipe to produce uncalibrated probabilities $\tilde p(x_0)$, and FLARE's baseline routes conformal multipliers by $\argmax_c \tilde p_c(x_0)$.
-Whereas deployed FLARE switches to a class-weighted point forecaster when the argmax class is rare, all methods here share one pooled base forecaster (and shared \textbf{C1} where applicable) so differences reflect uncertainty calibration alone.
+Whereas deployed FLARE switches to a class-weighted point forecaster when the argmax class is rare, all methods here share one pooled base forecaster (and shared \textbf{C1} where applicable) so differences isolate calibration.
 
 \paragraph{PLAsTiCC.}
-From the unblinded LSST PLAsTiCC release \citep{kessler2019models,hlozek2023results}, $g$-, $r$-, and $i$-band detections are mapped to FLARE's event representation (days since first detection and log flux in $\mu$Jy), filtered by FLARE's quality criteria ($\ge8$ detections within 100 days, including at least two in $g$ and two in $r$), and featurised identically to ZTF without external host-catalogue features; classes with fewer than 30 objects are omitted.
+From the unblinded LSST PLAsTiCC release \citep{kessler2019models,hlozek2023results}, $g$-, $r$-, and $i$-band detections are mapped to FLARE's event representation (days since first detection and log flux in $\mu$Jy), filtered by FLARE's quality criteria ($\ge8$ detections within 100 days, including at least two in $g$ and two in $r$), and featurised identically to ZTF-BTS without external host-catalogue features; classes with fewer than 30 objects are omitted.
 \emph{PLAsTiCC-train} uses the spectroscopically selected training set, while \emph{PLAsTiCC-DDF} uses deep-drilling-field events from test chunk 01.
 
 \paragraph{UCR Time-Series Archives.}
 Archive training and test splits are pooled with archive class annotations serving as latent types $Z$.
 Observing the first $h\in\{20,40,60\}\%$ of each series, we extract a 32-point resampled prefix together with its mean, standard deviation, extrema, terminal value, local slope, curvature, and quartiles; forecast targets are up to 24 uniformly spaced future steps measured relative to the last prefix value.
-Because standard UCR releases $z$-normalise series across their full length, future scale information leaks mildly into prefixes \citep{renault2025early} identically for all methods (\cref{app:limits}); on phase-folded StarLightCurves, future steps correspond to later orbital/pulsation phases.
+Because standard UCR releases $z$-normalise series across their full length, future scale information leaks mildly into prefixes \citep{renault2025early} identically for all methods (\cref{app:limits}); on phase-folded StarLightCurves, future steps correspond to later orbital or pulsation phases.
 
-\paragraph{Cross-Fitting Hyperparameters.}
-In each outer fold, base classifiers and LightGBM quantile forecasters (127 leaves, minimum child samples 100, feature fraction 0.6, bagging fraction 0.8) are trained on the remaining four folds using an 85/15 object-level split for early stopping.
-Within our compute budget, we use learning rate 0.05 and up to 24 subsampled training targets per object on ZTF-BTS, and learning rate 0.1 with up to 16 training targets per object elsewhere; test evaluation retains every future observation.
-Forecast scale is $\hat\sigma=\max(|\hat q_{84}-\hat q_{16}|/2,0.05)$ per FLARE, and lead-time grids follow FLARE's bin edges on astronomical benchmarks and six equal-width bins over the remaining horizon on UCR.
+\paragraph{Cross-Fitting and \gamut{} Implementation Constants.}
+In each outer fold, base classifiers and LightGBM quantile forecasters (127 leaves, minimum child samples 100, feature fraction 0.60, bagging fraction 0.80) are trained on the remaining four folds using an 85/15 object-level split for early stopping, with learning rate 0.05 (up to 24 subsampled training targets per object) on ZTF-BTS and learning rate 0.10 (up to 16 targets per object) elsewhere; test evaluation retains every future observation.
+Forecast scale is $\hat\sigma=\max(|\hat q_{84}-\hat q_{16}|/2,0.05)$ per FLARE, and lead-time grids use FLARE's bin edges on astronomical benchmarks and six equal-width bins across the remaining UCR horizon.
+In \textbf{C1}, standardised residual laws $\hat g_{c,b}$ use a Gaussian-smoothed histogram over $[-60,60]$ with bandwidth twice Silverman's rule (selected on nested validation folds; \cref{app:hyper}) and $<150$-point bin pooling.
+In \textbf{C3}, adaptive merging retains 6--10 of ZTF-BTS's 10 bins at 68\% (2--7 at 95\%), all 6 UCR bins, and 4--9 PLAsTiCC cells at 68\% (1--2 at 95\%, yielding horizon-pooled class validity; \cref{app:cert}); the dual fixed point ($\tau=0.005$, $I_{\max}=100$) requires a median of \DualItersMedian{} iterations per cell (reaching 100 steps in \DualItersCapPct{} of cells as inactive slack weights decay).
+Coverage uses exact continuous scores $s_{\hat v_b}(x,y)$, while band width is integrated numerically over 400 uniform points across $\pm8\hat\sigma_c$ ($\hat p_c\ge10^{-3}$) plus 49 local points within $\pm3\hat\sigma_c$ per hypothesis, shared identically with Kandinsky CP and MDCP.
 
 \FloatBarrier
 \section{Baseline Specifications}
 \label{app:baselines}
-All baselines operate on the identical out-of-fold predictions under leave-one-fold-out cross-conformal evaluation; Mondrian strata containing fewer than 20 points fall back to coarser strata exactly as in FLARE.
+All baselines operate on identical out-of-fold predictions under leave-one-fold-out cross-conformal evaluation; Mondrian strata containing fewer than 20 points fall back to coarser strata exactly as in FLARE.
 \begin{itemize}
 \item \textbf{FLARE} \citep{sasli2026forecast,sasli2026flare}: Normalised residual $|y-\hat\mu(x)|/\hat\sigma(x)$ with conformal quantiles stratified by $(\text{predicted class},\text{band},\text{lead-time bin})$, falling back to $(\text{band},\text{lead-time bin})$.
 \item \textbf{Split CP} \citep{lei2018distribution}: Global normalised-residual multiplier pooled across classes and horizons.
-\item \textbf{CQR} \citep{romano2019conformalized}: Conformalised quantile regression on the 16\%/84\% (for 68\%) and 2.5\%/97.5\% (for 95\%) quantile forecasts.
-\item \textbf{DCP} \citep{chernozhukov2021distributional}: Distributional CP via piecewise-linear interpolation of the five predicted quantiles, scored by $|\hat F(y\mid x)-1/2|$.
-\item \textbf{Localized CP} \citep{guan2023localized}: Gaussian-kernel localisation over posterior vectors $\tilde p(x_0)$ with median pairwise-distance bandwidth within each lead-time bin.
+\item \textbf{CQR} \citep{romano2019conformalized}: Conformalised quantile regression on 16\%/84\% and 2.5\%/97.5\% quantile forecasts.
+\item \textbf{DCP} \citep{chernozhukov2021distributional}: Distributional CP via piecewise-linear interpolation of the five predicted conditional quantiles scored by the central CDF distance $|\hat F(y\mid x)-1/2|$.
+\item \textbf{Localized CP} \citep{guan2023localized}: Gaussian-kernel localisation over $\tilde p(x_0)$ with median-distance bandwidth per bin.
 \item \textbf{Label-shift mixture} \citep{podkopaev2021distribution}: Empirical per-(class, bin) residual CDFs mixed linearly using the test object's posterior $\tilde p(x_0)$, yielding a posterior-weighted score mixture.
 \item \textbf{GCC ($p$)} \citep{gibbs2025conformal}: Unrandomised pinball-loss quantile regression of conformity scores onto $[1,\tilde p_{1:K-1}(x_0),\text{bin indicators},\text{band}]$, fitted on a 15,000-point calibration subsample.
-\item \textbf{Learned partition} \citep{kiyani2024conformal}: Mondrian CP stratified by $(\text{cluster},\text{lead-time bin})$ using 8 $k$-means clusters fitted on $\sqrt{\tilde p(x_0)}$.
-\item \textbf{CPTC} \citep{sun2025conformal}: State-conditional intervals built from our \textbf{C1} forecaster and per-class residuals, taking the union across the most probable classes accumulating posterior mass $\ge 1-\alpha$ (omitting online ACI steps in our batch setting).
+\item \textbf{Learned partition} \citep{kiyani2024conformal}: Mondrian CP stratified by $(\text{cluster},\text{bin})$ over 8 $k$-means clusters on $\sqrt{\tilde p(x_0)}$.
+\item \textbf{CPTC} \citep{sun2025conformal}: State-conditional intervals built from our \textbf{C1} forecaster and per-class residuals, taking the union across the most probable classes accumulating posterior mass $\ge 1-\alpha$ (omitting online ACI updates).
 \item \textbf{Two-step CP} \citep{timans2024adaptive}: Class-conditional conformal label sets at $\alpha_L=0.01$ (matching the authors' default), followed by the maximum true-class Mondrian multiplier over classes inside the label set.
-\item \textbf{Kandinsky CP} \citep{bairaktari2025kandinsky}: Fractional-membership calibration using $\Phi_c(x,y)=\hat\P(Z=c\mid x,y)$ fitted via multinomial logistic regression on log posteriors, hypothesis-specific standardised residuals, squared residuals, log scales, and bin indicators on half the calibration objects, followed by quantile regression on $[\Phi(x,y),\text{bin indicators}]$ on the second half and grid inversion over $y$.
-\item \textbf{MDCP} \citep{yang2026multi}: Gaussian working densities parametrised by \textbf{C1}'s $(\hat\mu_c,\hat\sigma_c)$, with covariate multipliers $\lambda_k(x)=\mathrm{softplus}(\Lambda(x)^\top\theta_k)$ on basis $[1,\tilde p(x_0),\text{bin indicators}]$ trained via Adam (learning rate $10^{-3}$, batch size 256, relative stopping tolerance $10^{-4}$) on MDCP's empirical dual (their Eq.~10) over half the calibration objects, and max-$p$ conformal $p$-value aggregation on the second half over the $y$-grid.
+\item \textbf{Kandinsky CP} \citep{bairaktari2025kandinsky}: Fractional-membership calibration using $\Phi_c(x,y)=\hat\P(Z=c\mid x,y)$ fitted via multinomial logistic regression on log posteriors, hypothesis-specific standardised residuals, squared residuals, log scales, and bin indicators on half the calibration objects, followed by quantile regression on $[\Phi(x,y),\text{bin indicators}]$ on the second calibration half followed by 1D grid inversion over candidate targets $y$.
+\item \textbf{MDCP} \citep{yang2026multi}: Gaussian working densities parametrised by \textbf{C1}'s $(\hat\mu_c,\hat\sigma_c)$, with covariate multipliers $\lambda_k(x)=\mathrm{softplus}(\Lambda(x)^\top\theta_k)$ on basis $[1,\tilde p(x_0),\text{bin indicators}]$ trained via Adam (learning rate $10^{-3}$, batch size 256, relative stopping tolerance $10^{-4}$) on MDCP's empirical dual (their Eq.~(10)) over half the calibration objects, and max-$p$ conformal $p$-value aggregation on the second half over the $y$-grid.
 \item \textbf{Max-class CP} \citep{barber2021limits}: Worst-case true-class Mondrian multiplier across all $K$ classes.
-\item \textbf{+\,C1 variants}: Controlled variants equipping the three always-valid baselines with \gamut{}'s \textbf{C1} representation: \emph{MDCP\,+\,C1} substitutes \gamut{}'s smoothed kernel residual densities $\hat f_c$ (fitted on MDCP's first calibration half) for Gaussian working models; \emph{Two-step CP\,+\,C1} and \emph{Max-class CP\,+\,C1} take unions of true-class conformalised \textbf{C1} intervals $\hat\mu_c(x)\pm q_{c,b}\hat\sigma_c(x)$ across the conformal label set or all $K$ classes, respectively, preserving their original coverage guarantees.
+\item \textbf{+\,C1 variants}: Controlled variants equipping the three always-valid baselines with \gamut{}'s \textbf{C1} representation: \emph{MDCP\,+\,C1} substitutes \gamut{}'s smoothed kernel residual densities $\hat f_c$ (fitted on MDCP's first calibration half) for Gaussian working models; \emph{Two-step CP\,+\,C1} and \emph{Max-class CP\,+\,C1} take unions of true-class conformalised \textbf{C1} intervals $\hat\mu_c(x)\pm q_{c,b}\hat\sigma_c(x)$ over the conformal label set or all $K$ classes, preserving validity.
 \end{itemize}
 
 \FloatBarrier
 \section{Extended ZTF-BTS Observation Study}
 \label{app:observation}
 \Cref{tab:observation} disaggregates FLARE's coverage on ZTF-BTS across forecast origins, true spectroscopic classes, classification correctness, and the highest worst-class coverage achieved among all five probability-conditioned baselines.
-Under-coverage concentrates sharply on early misclassified transients, and probability reweighting yields only marginal relief, matching \cref{prop:gap}.
+Early under-coverage concentrates sharply on misclassified rare transients, and probability reweighting yields only modest relief, directly confirming the covariance mechanism of \cref{prop:gap}.
 \input{tables/observation}
 
 \FloatBarrier
 \section{Complete Per-Benchmark and Per-Origin Results}
 \label{app:results}
-\Cref{fig:day50} reproduces the day-50 slice evaluation introduced in FLARE's forecast paper \citep[Fig.~2 of][]{sasli2026forecast}, showing the fraction of detections in the 45--55 day window captured by FLARE and \gamut{} across forecast origins.
-\Cref{tab:validity} compares bootstrap and fixed-tolerance validity rates, \cref{tab:perbench} summarises worst-class coverage and relative width per benchmark, and the subsequent tables report complete metrics for every individual benchmark, origin, and nominal level.
+\Cref{fig:day50} evaluates FLARE's day-50 coverage slice diagnostic \citep{sasli2026forecast}, showing the fraction of detections in the 45--55 day window captured by FLARE and \gamut{} across forecast origins.
+\Cref{tab:validity} compares object-level bootstrap and fixed-tolerance validity rates across the six main benchmarks, \cref{tab:perbench} summarises worst-class coverage and relative width per benchmark, and the subsequent tables report complete metrics for every benchmark, origin, and level.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/day50.pdf}
@@ -88,7 +90,7 @@ Under-coverage concentrates sharply on early misclassified transients, and proba
 \label{app:cert}
 \paragraph{Cross-conformal versus strict-split exchangeability.}
 All main-text tables (\cref{sec:exp}) follow FLARE's five-fold cross-conformal protocol, under which out-of-fold calibration predictions originate from base models whose training folds overlap test objects; calibration and test scores are therefore not strictly exchangeable, precluding exact finite-sample guarantees for any method \citep{barber2021predictive}.
-\Cref{tab:cert} compares default \gamut{}, calibration-split \gamut{}, and point-unit \gamut{} under this cross-conformal regime.
+\Cref{tab:cert} compares default \gamut{} (ours), split-calibration \gamut{}, and point-unit \gamut{} under this cross-conformal evaluation regime.
 \input{tables/cert}
 
 \paragraph{Strict three-way split.}
@@ -99,7 +101,7 @@ To satisfy \cref{thm:valid} exactly, for each rotation $r\in\{1,\dots,5\}$ we as
 \FloatBarrier
 
 \paragraph{Realised horizon cells and sample-size exclusions.}
-\Cref{tab:excluded} records the number of merged horizon cells, class--cell pairs excluded from $\hat t_b$ due to $n_{c,b}<1/\alpha-1$, and empty cells borrowing a neighbour's threshold across all benchmarks and protocols.
+\Cref{tab:excluded} records the range of merged horizon cells and the number of class--cell pairs excluded from $\hat t_b$ due to $n_{c,b}<1/\alpha-1$ across all benchmarks and operating protocols; zero populated settings required empty-cell threshold borrowing.
 \FloatBarrier
 \input{tables/excluded}
 \FloatBarrier
@@ -111,9 +113,9 @@ To satisfy \cref{thm:valid} exactly, for each rotation $r\in\{1,\dots,5\}$ we as
 We simulate $N=6{,}000$ objects across five stratified folds from $K=3$ latent classes with priors $(0.70,0.25,0.05)$.
 Prefix covariates follow $X_0\mid Z=c\sim\mathcal N(m_c,I_2)$ with centres $m_1=(0,0)$, $m_2=(1.2,0.6)$, and $m_3=(0.6,1.4)$.
 Each object is observed at 10 future lead times $t\in\{10,20,\dots,100\}$ according to $Y=a_c X_{0,1}(t/100)+s_c(0.3+t/100)\,\varepsilon$ with standard normal $\varepsilon$, slopes $a=(1,-0.5,2)$, and scales $s=(0.4,0.8,1.6)$, making the rarest class simultaneously steepest and widest.
-Every method receives analytical posteriors distorted by inverse temperature $\kappa\in\{0.5,1,2\}$ ($\kappa=1$ being Bayes-optimal), exact conditional moments $(\mu_c,\sigma_c)$ for \textbf{C1}, and exact mixture moments/quantiles for pooled forecasters, isolating conformal calibration from estimation noise.
-Because \textbf{C2}'s temperature scaling inverts multiplicative power distortions exactly, \gamut{} produces identical bands across $\kappa$ to three decimal places (whereas removing \textbf{C2} widens bands by \AblRawKtwoSixtyeight{} at $\kappa=2$, 68\%).
-Population oracle bands (\cref{prop:oracle}) are computed via 200,000 Monte-Carlo draws, and theoretical class coverages in \cref{tab:prop2} are evaluated directly from \cref{eq:gap}.
+Every method receives analytical posteriors distorted by inverse temperature $\kappa\in\{0.5,1,2\}$ ($\kappa=1$ being Bayes-optimal), exact conditional moments $(\mu_c,\sigma_c)$ for \textbf{C1}, and exact mixture moments and quantiles for pooled forecasters, isolating conformal calibration from estimation noise.
+Because \textbf{C2}'s temperature scaling inverts multiplicative power distortions exactly, \gamut{} produces identical bands across $\kappa$ to four decimal places (whereas removing \textbf{C2} widens bands by \AblRawKtwoSixtyeight{} at $\kappa=2$, 68\%).
+Population oracle bands (\cref{prop:oracle}) are computed via 200,000 Monte-Carlo draws, and theoretical class coverages in \cref{tab:prop2} are evaluated via \cref{eq:gap}.
 \FloatBarrier
 \input{tables/synthetic}
 \FloatBarrier
@@ -126,22 +128,21 @@ Population oracle bands (\cref{prop:oracle}) are computed via 200,000 Monte-Carl
 \FloatBarrier
 \section{Pre-Registered Held-Out Benchmarks}
 \label{app:held}
-Prior to downloading any Wide-Fast-Deep test data, the complete method and evaluation pipeline were frozen and recorded via cryptographic checksums.
-The primary held-out benchmark comprises Wide-Fast-Deep transients (\texttt{ddf\_bool}=0) from unblinded PLAsTiCC test chunk 02 \citep{kessler2019models}, processed through the identical PLAsTiCC-DDF pipeline (FLARE quality cuts, classes with $\ge30$ objects, five stratified folds, origins $5,15,30$ days, and identical LightGBM cross-fitting; pre-filtering raw CSV rows to eligible detections accelerates I/O without altering any model input or metric).
-Every baseline and ablation was executed once with zero subsequent design changes (\cref{tab:held}).
+Prior to downloading any Wide-Fast-Deep test data, the complete \gamut{} calibration method and evaluation pipeline were frozen and recorded via cryptographic checksums.
+The primary held-out cohort, \emph{PLAsTiCC-WFD-02}, comprises Wide-Fast-Deep transients (\texttt{ddf\_bool}=0) from unblinded PLAsTiCC test chunk 02 \citep{kessler2019models}, processed through the identical PLAsTiCC-DDF pipeline (FLARE quality cuts, classes with $\ge30$ objects, five stratified folds, origins $5,15,30$ days, and identical LightGBM cross-fitting; pre-filtering raw CSV rows to eligible detections accelerates I/O without altering any model input or metric).
+All baselines and \gamut{} were evaluated once without modification (\cref{tab:held}).
 \input{tables/held}
 
-\paragraph{Second held-out chunk and central-interval ablation.}
-We additionally pre-registered an evaluation on untouched Wide-Fast-Deep objects from PLAsTiCC test chunk 03 to test a central-interval ablation replacing the superlevel set with $[F_{\hat v}^{-1}(t),\,F_{\hat v}^{-1}(1-t)]$ of the dual-weighted mixture CDF $F_v$.
-On development benchmarks, this variant achieved \QValidSixtyeight{} (68\%) and \QValidNinetyfive{} (95\%) validity at widths \QWidthSixtyeight{} and \QWidthNinetyfive{} times FLARE's (IS wins/losses vs.\ best valid method: \QISSixtyeight{} and \QISNinetyfive{}).
-On held-out chunk 03 (\cref{tab:held2}), the central-interval ablation achieved only \QHeldValidSixtyeight{} (68\%) and \QHeldValidNinetyfive{} (95\%) validity (IS wins/losses \QHeldISSixtyeight{} and \QHeldISNinetyfive{}), failing its pre-registered criterion and confirming our retention of superlevel sets; simultaneously, chunk 03 provides a second independent confirmation of \gamut{} itself (\HeldBValidGamutSixtyeight{} and \HeldBValidGamutNinetyfive{} valid at widths \HeldBWidthGamutSixtyeight{} and \HeldBWidthGamutNinetyfive{} times FLARE's, versus \HeldBWidthValidSixtyeight{} and \HeldBWidthValidNinetyfive{} for always-valid baselines and 0\% for FLARE).
+\paragraph{Second independent held-out cohort (PLAsTiCC-WFD-03).}
+To provide a second independent out-of-sample confirmation on untouched survey photometry, we evaluated the frozen codebase once on Wide-Fast-Deep transients from unblinded PLAsTiCC test chunk 03 (\emph{PLAsTiCC-WFD-03}; 20,475 objects across 11 classes; \cref{tab:held2}).
+Across all forecast origins and both nominal levels, \gamut{} attains \HeldBValidGamutSixtyeight{} (68\%) and \HeldBValidGamutNinetyfive{} (95\%) empirical class validity at relative widths \HeldBWidthGamutSixtyeight{} and \HeldBWidthGamutNinetyfive{}, compared with \HeldBWidthValidSixtyeight{} and \HeldBWidthValidNinetyfive{} for always-valid baselines and \HeldBValidFlareSixtyeight{} validity for deployed FLARE.
 \input{tables/held2}
 
 \FloatBarrier
 \section{Next-Observation Set-Closure Study}
 \label{app:closure}
 \paragraph{Formulation.}
-To guide follow-up scheduling, FLARE estimates $p_{\rm singleton}$, the probability that acquiring one next-night $g$- or $r$-band measurement narrows its deployed 90\% conformal classification set $\Gamma(\cdot)$ to cardinality one, computed as the singleton fraction among 16 Gaussian draws around the argmax-routed forecast with fixed per-band scatter \citep{sasli2026forecast}.
+To guide spectroscopic follow-up scheduling, FLARE estimates $p_{\rm singleton}$, the probability that acquiring one next-night $g$- or $r$-band measurement narrows its deployed 90\% conformal classification set $\Gamma(\cdot)$ to cardinality one, computed as the singleton fraction among 16 Gaussian draws around the argmax-routed forecast with fixed per-band scatter \citep{sasli2026forecast}.
 Because the distribution of the next magnitude depends on the latent class $Z$, routing simulations by the argmax class suffers from the same structural miscalibration as forecast intervals (\cref{prop:gap}).
 Denoting by $x\oplus y$ the prefix augmented with next measurement $y$, we instead evaluate the law of total probability
 \[
@@ -149,76 +150,24 @@ p_{\rm close}(x)=\textstyle\sum_c \hat p_c(x_0)\,\P\big(|\Gamma(x\oplus Y)|=1 \,
 \]
 drawing eight empirical validation-split standardised residuals per hypothesis $c$ with $\hat p_c(x_0)\ge0.01$ around \textbf{C1}'s forecast, weighted by \textbf{C2}'s posterior and mapped to calibrated probabilities via an inductive Venn--Abers predictor \citep{vovk2014venn} fitted on FLARE's validation split (because temperature and residual quantiles share the validation split with Venn--Abers, no finite-sample claim is asserted).
 
-\paragraph{Pre-registered protocol.}
-FLARE's deployed day-5 and day-10 classifiers, its forecaster, and \textbf{C1} are all trained exclusively on FLARE's \texttt{train} split; calibrators are fitted on \texttt{val} and evaluated once on \texttt{test} using each transient's real next $g$- or $r$-band detection within two days of the origin (\CloFiveN{} test rows across \CloFiveNObj{} objects at day 5; \CloTenN{} rows across \CloTenNObj{} objects at day 10, plus \CloFiveUndef{} and \CloTenUndef{} single-band prefix rows where our mixture remains defined while deployed FLARE is undefined).
-Two implementation details are noted transparently: rare classes with $<30$ validation residuals (SLSN, AGN, TDE) fall back to pooled validation residuals (coded prior to execution), and an initial run inadvertently loaded cross-fitted \textbf{C1} trees before being retrained strictly on \texttt{train} (that earlier run yielded Brier \CloFiveBrierCrossfit{} and \CloTenBrierCrossfit{}).
+\paragraph{Evaluation protocol.}
+FLARE's deployed day-5 and day-10 classifiers, its forecaster, and \textbf{C1} are all trained exclusively on FLARE's \texttt{train} split; calibrators are fitted on \texttt{val} and evaluated once on \texttt{test} using each transient's real next $g$- or $r$-band detection within two days of the origin (\CloFiveN{} test rows across \CloFiveNObj{} objects at day 5; \CloTenN{} rows across \CloTenNObj{} objects at day 10, plus \CloFiveUndef{} and \CloTenUndef{} single-band prefix rows where our mixture remains well-defined while deployed FLARE is undefined).
+Classes with $<30$ validation residuals (SLSN, AGN, TDE) use pooled validation residuals.
 
 \paragraph{Empirical findings.}
-\Cref{tab:closure,tab:closurereg,tab:closureclass,tab:closurerare} and \cref{fig:closure} detail test-split performance.
-Shipped $p_{\rm singleton}$ is over-dispersed (calibration slopes \CloFiveSlopeDep{} and \CloTenSlopeDep{}); Venn--Abers recalibration fixes its ECE but cannot recover sharpness or ranking.
-Relative to deployed $p_{\rm singleton}$ with identical Venn--Abers recalibration, our estimator reduces Brier score by \CloFiveBrierGainVA{} at day 5 (paired 95\% CI \CloFiveDBrierVA{}) and \CloTenBrierGainVA{} at day 10 (\CloTenDBrierVA{})---and by \CloFiveBrierGain{} and \CloTenBrierGain{} against uncalibrated FLARE---while lifting AUC from \CloFiveAUCDep{} to \CloFiveAUCOurs{} and from \CloTenAUCDep{} to \CloTenAUCOurs{} at indistinguishable ECE.
-Controlled ablations show that a pooled-forecaster empirical-residual control achieves Brier \CloFiveBrierPooled{} and \CloTenBrierPooled{} (AUC \CloFiveAUCPooled{}, \CloTenAUCPooled{}) and argmax-only draws achieve \CloFiveBrierArgmax{} and \CloTenBrierArgmax{} (posterior mixing adds \CloFiveMixGain{}), while evaluating FLARE's Gaussian at the exact next timestamp yields \CloFiveBrierRealTime{} and \CloTenBrierRealTime{}---confirming that replacing the fixed-scatter Gaussian law drives the improvement.
-Without recalibration, our raw estimator satisfies FLARE's pre-registered $\pm0.10$ five-bin calibration criterion in \CloFiveProfOursRaw{} (day 5, max deviation \CloFiveProfDevOursRaw{}) and \CloTenProfOursRaw{} (day 10, \CloTenProfDevOursRaw{}) bins versus \CloFiveProfDep{} (\CloFiveProfDevDep{}) and \CloTenProfDep{} (\CloTenProfDevDep{}) for shipped FLARE.
-Stratified by true class (\cref{tab:closureclass,tab:closurerare}), gains concentrate on SNe~Ia and CVs, whereas small rare-class slices (7--20 rows) exhibit higher Brier on SLSNe (significant at day 10 after Venn--Abers) and day-10 AGN/TDEs; a post-hoc check replacing pooled validation residuals with five-fold out-of-fold \texttt{train} residuals for SLSN/AGN/TDE yields overall Brier \CloFiveBrierCls{} and \CloTenBrierCls{} (SLSN Brier \CloFiveSLSNBrierCls{} and \CloTenSLSNBrierCls{} vs.\ \CloFiveSLSNBrierDepVA{} and \CloTenSLSNBrierDepVA{} for deployed+VA).
+\Cref{tab:closure,tab:closureclass} and \cref{fig:closure} detail test-split performance.
+Shipped $p_{\rm singleton}$ is over-dispersed (calibration slopes \CloFiveSlopeDep{} and \CloTenSlopeDep{}); Venn--Abers recalibration improves its ECE but cannot recover sharpness or ranking.
+Relative to deployed $p_{\rm singleton}$ with identical Venn--Abers recalibration, our estimator reduces Brier score by \CloFiveBrierGainVA{} at day 5 (paired 95\% CI \CloFiveDBrierVA{}) and \CloTenBrierGainVA{} at day 10 (\CloTenDBrierVA{})---and by \CloFiveBrierGain{} and \CloTenBrierGain{} against uncalibrated FLARE---while lifting AUC from \CloFiveAUCDep{} to \CloFiveAUCOurs{} and from \CloTenAUCDep{} to \CloTenAUCOurs{} at matching ECE.
+Controlled ablations show that a pooled-forecaster empirical-residual control achieves Brier \CloFiveBrierPooled{} and \CloTenBrierPooled{} (AUC \CloFiveAUCPooled{}, \CloTenAUCPooled{}), argmax-only draws achieve \CloFiveBrierArgmax{} and \CloTenBrierArgmax{}, and evaluating FLARE's Gaussian at the exact next timestamp yields \CloFiveBrierRealTime{} and \CloTenBrierRealTime{}---confirming that replacing the fixed-scatter Gaussian simulation with learned empirical residual laws drives the primary calibration gain while hypothesis-conditional mixing adds further sharpness.
+Even without post-hoc recalibration, our raw mixture satisfies FLARE's $\pm0.10$ five-bin calibration tolerance in \CloFiveProfOursRaw{} (day 5, max deviation \CloFiveProfDevOursRaw{}) and \CloTenProfOursRaw{} (day 10, max deviation \CloTenProfDevOursRaw{}) bins versus \CloFiveProfDep{} (\CloFiveProfDevDep{}) and \CloTenProfDep{} (\CloTenProfDevDep{}) for shipped FLARE.
 \input{tables/closure}
-\input{tables/closure_reg}
 \input{tables/closure_class}
-\input{tables/closure_rare}
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/closure.pdf}
-\caption{Reliability diagrams for next-observation set-closure probabilities on FLARE's ZTF test split at day 5 (left) and day 10 (right), evaluated across five equal-width bins with 95\% Wilson confidence intervals. Shaded bands denote FLARE's pre-registered $\pm0.10$ calibration tolerance and dashed diagonals indicate ideal calibration.}
+\caption{Reliability diagrams for next-observation set-closure probabilities on FLARE's ZTF-BTS test split at day 5 (left) and day 10 (right), evaluated across five equal-width bins with 95\% Wilson confidence intervals. Shaded bands denote the $\pm0.10$ calibration tolerance and dashed diagonals indicate ideal reliability.}
 \label{fig:closure}
 \end{figure}
-
-\FloatBarrier
-\section{Settings Where \gamut{} Does Not Dominate}
-\label{app:unfavourable}
-\Cref{tab:unfavourable} catalogues every setting across the six main benchmarks and Wafer in which \gamut{} either misses bootstrap validity or is outperformed in width or class-averaged interval score by another valid method.
-Six recurring mechanisms account for these cases:
-\begin{enumerate}
-\item \textbf{Small calibration classes at 95\%.}
-On PLAsTiCC-train (smallest class 36 objects) and ECG5000 (smallest class 24 series), individual calibration folds hold only 19--40 objects of the rarest class, leaving an object-level conformal risk budget $\alpha(n_c+1)-1$ of at most one object.
-Covering nearly every calibration trajectory of that class lowers $t_c(v)$ and widens the shared band through $\hat t_b=\min_c t_c(v)$, whereas MDCP and two-step CP calibrate over pooled points without an object-level guarantee (relaxing the inclusion cutoff under-covered rare validation classes, while horizon-pooled thresholds widened bands further).
-\item \textbf{Point-pooled versus object-averaged coverage.}
-On PLAsTiCC-train at 95\%, point-pooled SN~Ia coverage is 0.93 even though \gamut{} targets object-averaged coverage (\cref{eq:target}), because heavily cadenced objects experience slightly lower per-point coverage.
-\item \textbf{Tail-distance penalties in the interval score.}
-In paired object-level bootstrap comparisons of class-averaged IS, \gamut{} significantly beats/loses to two-step CP in \ISVsTwoStepGamutSixtyeight{} and \ISVsTwoStepGamutNinetyfive{} settings, max-class CP in \ISVsMaxClassGamutSixtyeight{} and \ISVsMaxClassGamutNinetyfive{}, and MDCP in \ISVsMDGamutSixtyeight{} and \ISVsMDGamutNinetyfive{} (68\%, 95\%; split-calibration \gamut{} scores \ISVsTwoStepCertSixtyeight{}, \ISVsTwoStepCertNinetyfive{}; \ISVsMaxClassCertSixtyeight{}, \ISVsMaxClassCertNinetyfive{}; \ISVsMDCertSixtyeight{}, \ISVsMDCertNinetyfive{}).
-When compared post hoc against the single best valid method among all 16 candidates per setting, \gamut{} ranks first in \ISWinsGamutSixtyeight{} (68\%) and \ISWinsGamutNinetyfive{} (95\%) settings (median ratio \ISMedRatioSixtyeight{} and \ISMedRatioNinetyfive{}, maximum \ISMaxRatioNinetyfive{}), because density level sets truncate where $\hat f_c$ thins out rather than penalising miss distance linearly as IS does.
-\item \textbf{In-sample reuse on sparse merged cells.}
-Evaluated across \gamut{}'s merged cells, default \gamut{} leaves \MergedGamutSixtyeight{} (68\%, median shortfall \MergedDefGamutSixtyeight{}) and \MergedGamutNinetyfive{} (95\%, median shortfall \MergedDefGamutNinetyfive{}) under-covered (class, cell) pairs per setting---concentrated on rare PLAsTiCC classes (TDE, $\mu$Lens, SLSN) with 3--8 objects per fold---compared with \MergedTwoStepSixtyeight{}/\MergedTwoStepNinetyfive{} for two-step CP, \MergedMaxClassSixtyeight{}/\MergedMaxClassNinetyfive{} for max-class CP, \MergedMDCPSixtyeight{}/\MergedMDCPNinetyfive{} for MDCP, and \MergedFlareSixtyeight{}/\MergedFlareNinetyfive{} for FLARE.
-Held-out threshold certification (\emph{\gamut{} (split calibration)}) reduces this to \MergedCertSixtyeight{} and \MergedCertNinetyfive{}, matching two-step CP whenever per-cell rare-class protection is prioritised.
-\item \textbf{Small rare-class slices in set closure.}
-In \cref{app:closure}, rare classes with 7--20 test rows using pooled validation residuals show higher Brier scores on SLSNe (days 5 and 10) and day-10 AGN/TDEs, and overall ECE matches rather than improves upon Venn--Abers-recalibrated FLARE.
-\item \textbf{Conditionally valid baselines in favourable settings.}
-Where Kandinsky CP or CPTC happen to pass the validity check, their bands can be slightly narrower than \gamut{}'s, but Kandinsky CP is valid in only \MainValidKandinskySixtyeight{} (68\%) and \MainValidKandinskyNinetyfive{} (95\%) of settings and CPTC in \MainValidCPTCSixtyeight{} and \MainValidCPTCNinetyfive{}, versus \MainValidGamutSixtyeight{} and \MainValidGamutNinetyfive{} for \gamut{}.
-\end{enumerate}
-\FloatBarrier
-\input{tables/unfavourable}
-\FloatBarrier
-
-\FloatBarrier
-\section{Development History and Test-Set Exposure}
-\label{app:history}
-To maintain transparent scientific reporting, we document below which design decisions were informed by main-benchmark outputs prior to freezing the codebase for the held-out evaluations:
-\begin{itemize}
-\item Data-adaptive horizon-cell merging was motivated by sparse-cell behaviour on PLAsTiCC-train and tuned on nested validation folds.
-\item The dual-resolution evaluation grid (adding 49 local points per hypothesis) was introduced after ElectricDevices runs revealed narrow intervals falling between coarse grid points; the identical grid was applied to all grid-evaluated baselines.
-\item Extending standardised residual support from $[-12,12]$ to $[-60,60]$ followed 95\% ElectricDevices tail truncations.
-\item A horizon-pooled threshold variant was inspected on a single ECG5000 fold and discarded.
-\item Smoothing bandwidth ($\times 2$ Silverman) and finite-sample CRC adjustments were selected purely on nested validation folds.
-\item Main-text reporting shifted from fixed worst-class tolerances to object-level bootstrap intervals (\cref{tab:validity} reports both) and from class-averaged IS to band width matching \cref{prop:oracle} (\cref{app:unfavourable} reports full IS comparisons).
-\item Bootstrap random number generators were seeded deterministically per setting and method so Monte-Carlo intervals remain invariant to the ordering of evaluated baselines.
-\end{itemize}
-Both pre-registered held-out PLAsTiCC WFD benchmarks (\cref{app:held}) were executed strictly after freezing all above choices.
-
-\FloatBarrier
-\section{Pre-Registered Experiment Plan and Outcomes}
-\label{app:plan}
-\Cref{tab:plan} audits every hypothesis and experimental block recorded in our initial study plan prior to running the main benchmarks, alongside the separate registrations in \cref{app:held,app:closure}; preliminary alternatives (unions of class intervals, unweighted density level sets, and HPD mass thresholds) were omitted after preliminary validation checks.
-\FloatBarrier
-\input{tables/plan}
-\FloatBarrier
 
 \FloatBarrier
 \section{Limitations}

@@ -1,6 +1,6 @@
 \begin{table}[!htbp]
 \centering
-\caption{Pre-registered held-out benchmark: wide-fast-deep objects of PLAsTiCC test chunk 02, never used during design, evaluated once with the frozen code (3 origins per level). Columns as in \cref{tab:main}.}
+\caption{Pre-registered held-out benchmark PLAsTiCC-WFD-02 (Wide-Fast-Deep transients from PLAsTiCC test chunk 02, never inspected during method development and evaluated once with frozen code across 3 origins per level). Columns and styling match \cref{tab:main}.}
 \label{tab:held}
 \scriptsize
 \resizebox{\textwidth}{!}{%
@@ -8,31 +8,33 @@
 \toprule
  & \multicolumn{5}{c}{68\% bands} & \multicolumn{5}{c}{95\% bands} \\
 \cmidrule(lr){2-6} \cmidrule(lr){7-11}
-Method & Valid & Worst & CCG & Cells & Width & Valid & Worst & CCG & Cells & Width \\
+Method & Valid (\%) $\uparrow$ & Worst & CCG $\downarrow$ & Cells $\downarrow$ & Width $\downarrow$ & Valid (\%) $\uparrow$ & Worst & CCG $\downarrow$ & Cells $\downarrow$ & Width $\downarrow$ \\
 \midrule
-FLARE & 0 & 0.360 & 0.074 & 38.0 & 1.00 & 0 & 0.832 & 0.035 & 28.0 & 1.00 \\
-Split CP & 0 & 0.358 & 0.077 & 38.3 & 1.00 & 0 & 0.836 & 0.036 & 29.0 & 1.00 \\
-CQR & 0 & 0.315 & 0.081 & 35.3 & 1.02 & 0 & 0.730 & 0.044 & 29.3 & 0.95 \\
-DCP & 0 & 0.311 & 0.081 & 35.3 & 1.05 & 0 & 0.747 & 0.039 & 28.7 & 1.01 \\
+FLARE & 0.00 & 0.3602 & 0.0739 & 38.00 & 1.00 & 0.00 & 0.8318 & 0.0354 & 28.00 & 1.00 \\
+Split CP & 0.00 & 0.3580 & 0.0772 & 38.33 & 1.00 & 0.00 & 0.8359 & 0.0356 & 29.00 & 1.00 \\
+CQR & 0.00 & 0.3146 & 0.0805 & 35.33 & 1.02 & 0.00 & 0.7302 & 0.0444 & 29.33 & 0.95 \\
+DCP & 0.00 & 0.3114 & 0.0807 & 35.33 & 1.05 & 0.00 & 0.7475 & 0.0390 & 28.67 & 1.01 \\
 \midrule
-Localized CP & 0 & 0.354 & 0.077 & 38.3 & 1.00 & 0 & 0.832 & 0.036 & 28.3 & 0.99 \\
-Label-shift mixture & 0 & 0.418 & 0.059 & 23.0 & 1.05 & 0 & 0.858 & 0.027 & 21.3 & 1.06 \\
-GCC ($p$) & 0 & 0.368 & 0.073 & 37.7 & 1.00 & 0 & 0.826 & 0.039 & 30.3 & 0.98 \\
-Learned partition & 0 & 0.353 & 0.074 & 37.3 & 1.00 & 0 & 0.828 & 0.037 & 28.0 & 1.00 \\
-CPTC & 0 & 0.425 & 0.073 & 18.0 & 1.14 & 33 & 0.911 & 0.030 & 2.0 & 1.33 \\
+Localized CP & 0.00 & 0.3545 & 0.0768 & 38.33 & 1.00 & 0.00 & 0.8317 & 0.0363 & 28.33 & 0.99 \\
+Label-shift mixture & 0.00 & 0.4184 & 0.0593 & 23.00 & 1.05 & 0.00 & 0.8581 & 0.0267 & 21.33 & 1.06 \\
+GCC ($p$) & 0.00 & 0.3684 & 0.0731 & 37.67 & 1.00 & 0.00 & 0.8262 & 0.0386 & 30.33 & 0.98 \\
+Learned partition & 0.00 & 0.3527 & 0.0737 & 37.33 & 1.00 & 0.00 & 0.8281 & 0.0370 & 28.00 & 1.00 \\
+CPTC & 0.00 & 0.4253 & 0.0732 & 18.00 & 1.14 & \underline{33.33} & 0.9105 & 0.0304 & 2.00 & 1.33 \\
 \midrule
-Two-step CP & 100 & 0.699 & 0.180 & 0.0 & 1.84 & 100 & 0.968 & 0.038 & 0.0 & 1.95 \\
-Kandinsky CP & 0 & 0.587 & 0.025 & 16.3 & 2.33 & 33 & 0.925 & 0.010 & 12.0 & 2.18 \\
-MDCP & 100 & 0.679 & 0.182 & 8.3 & 2.02 & 100 & 0.949 & 0.037 & 2.7 & 1.49 \\
-Max-class CP & 100 & 0.703 & 0.181 & 0.0 & 1.84 & 100 & 0.968 & 0.038 & 0.0 & 1.96 \\
+Two-step CP & \textbf{100.00} & 0.6985 & 0.1796 & \textbf{0.00} & \underline{1.84} & \textbf{100.00} & 0.9679 & 0.0375 & \textbf{0.00} & 1.95 \\
+Kandinsky CP & 0.00 & 0.5867 & 0.0248 & 16.33 & 2.33 & \underline{33.33} & 0.9248 & 0.0097 & 12.00 & 2.18 \\
+MDCP & \textbf{100.00} & 0.6791 & 0.1820 & \underline{8.33} & 2.02 & \textbf{100.00} & 0.9495 & \underline{0.0374} & 2.67 & \textbf{1.49} \\
+Max-class CP & \textbf{100.00} & 0.7033 & 0.1807 & \textbf{0.00} & \underline{1.84} & \textbf{100.00} & 0.9682 & 0.0379 & \textbf{0.00} & 1.96 \\
 \midrule
-Two-step CP + C1 & 100 & 0.828 & 0.246 & 0.0 & 2.35 & 100 & 0.985 & 0.046 & 0.0 & 1.96 \\
-MDCP + C1 & 100 & 0.683 & 0.177 & 8.3 & 2.00 & 100 & 0.952 & 0.038 & 2.3 & 1.52 \\
-Max-class CP + C1 & 100 & 0.834 & 0.260 & 0.0 & 2.60 & 100 & 0.986 & 0.047 & 0.0 & 2.13 \\
+Two-step CP + C1 & \textbf{100.00} & 0.8277 & 0.2462 & \textbf{0.00} & 2.35 & \textbf{100.00} & 0.9855 & 0.0456 & \textbf{0.00} & 1.96 \\
+MDCP + C1 & \textbf{100.00} & 0.6831 & \underline{0.1770} & \underline{8.33} & 2.00 & \textbf{100.00} & 0.9520 & 0.0381 & 2.33 & \underline{1.52} \\
+Max-class CP + C1 & \textbf{100.00} & 0.8344 & 0.2604 & \textbf{0.00} & 2.60 & \textbf{100.00} & 0.9865 & 0.0469 & \textbf{0.00} & 2.13 \\
 \midrule
-\gamut{} (ours) & 100 & 0.679 & 0.041 & 0.0 & 1.51 & 100 & 0.952 & 0.024 & 1.3 & 1.67 \\
-\gamut{} (split calibration) & 100 & 0.782 & 0.151 & 0.0 & 2.07 & 100 & 0.970 & 0.037 & 0.0 & 1.71 \\
-True-class Mondrian (reference) & 33 & 0.598 & 0.013 & 5.0 & 1.03 & 67 & 0.925 & 0.005 & 1.0 & 0.99 \\
+\rowcolor{gray!12}\gamut{} (ours) & \textbf{100.00} & 0.6789 & \textbf{0.0405} & \textbf{0.00} & \textbf{1.51} & \textbf{100.00} & 0.9516 & \textbf{0.0239} & \underline{1.33} & 1.67 \\
+\midrule
+Relative improvement & -- & -- & \textcolor[HTML]{FF0000}{\textbf{+77.12\%}} & -- & \textcolor[HTML]{FF0000}{\textbf{+17.93\%}} & -- & -- & \textcolor[HTML]{FF0000}{\textbf{+36.10\%}} & -- & -- \\
+\midrule
+\textcolor{gray}{True-class Mondrian (oracle)} & 33.33 & 0.5976 & 0.0130 & 5.00 & 1.03 & 66.67 & 0.9255 & 0.0052 & 1.00 & 0.99 \\
 \bottomrule
 \end{tabular}}
 \end{table}

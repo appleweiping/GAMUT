@@ -2,7 +2,7 @@
 \label{app:proofs}
 
 Throughout, $(X,Z,Y)$ is drawn from one of the cell laws $Q_b$ defined in \cref{sec:setup}.
-For any prediction band $C$, we write $M=\one\{Y\notin C(X)\}$, $m(x)=\P(M=1\mid X=x)$, $m_c(x)=\P(M=1\mid X=x,Z=c)$, and $p_c(x)=\P(Z=c\mid X=x)$.
+For any band $C$, let $M=\one\{Y\notin C(X)\}$, $m(x)=\P(M=1\mid X=x)$, $m_c(x)=\P(M=1\mid X=x,Z=c)$, and $p_c(x)=\P(Z=c\mid X=x)$.
 
 \paragraph{Proof of \cref{prop:gap}.}
 By the tower property, $\P(M=1,Z=c)=\E[\E(\one\{Z=c\}M\mid X)]=\E[p_c(X)m_c(X)]$ and $\E[p_c(X)M]=\E[p_c(X)m(X)]$.
@@ -50,7 +50,7 @@ Applying McDiarmid's bounded-differences inequality \citep[Thm.~3.3]{mohri2018fo
 \cov_{c,b}(C)\ \ge\ 1-\alpha-2\sqrt{2(K+1)\log\big(eN_c/(K+1)\big)/n_c}-\sqrt{\log(KJ/\delta)/(2n_c)}
 \]
 for all $c$ and $b$ (data-adaptive merging adds a union bound over the $2^9$ contiguous partitions of FLARE's ten bins).
-At ZTF-BTS dimensions ($K=6$, $m_{\max}=267$ at day 5, $\delta=0.1$, $J=10$), the slack is approximately $2.0$ at $n_c=150$ and $0.35$ at $n_c=7{,}000$, rendering the bound vacuous for rare classes; moreover, default \gamut{} estimates $T$ and $\hat g_{c,b}$ on the calibration folds as well.
+At ZTF-BTS dimensions ($K=6$, $m_{\max}=267$ at day 5, $\delta=0.10$, $J=10$), the slack is approximately $2.00$ at $n_c=150$ and $0.3500$ at $n_c=7{,}000$, rendering the bound vacuous for rare classes; moreover, default \gamut{} estimates $T$ and $\hat g_{c,b}$ on the calibration folds as well.
 We record this bound solely to show that learning $K$ scalar weights per cell incurs $O(\sqrt{K\log N_c/n_c})$ complexity in principle, without claiming practical finite-sample certification from it.
 
 \paragraph{Stationarity of the multiplicative fixed point.}

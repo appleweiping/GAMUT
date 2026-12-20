@@ -14,27 +14,28 @@ FLARE \citep{sasli2026forecast,sasli2026flare} supplies both on ZTF: its hierarc
 \vspace{-4pt}
 \end{figure*}
 
-While FLARE's bands achieve nominal marginal coverage across the SN~Ia-dominated stream, they systematically under-cover the rare classes most valuable for follow-up: five days after first detection, the 68\% band contains only \ZTFflareSLSNsixtyeight{} of future SLSN measurements, alongside substantial shortfalls for TDEs and CVs (\cref{fig:observation}).
-The cause is structural: routing conformal multipliers by the \emph{predicted} class calibrates misclassified rare transients against common-supernova residuals.
-The same mismatch arises across clinical subtyping, regime monitoring, and multi-source sensing whenever calibration data carry ground-truth group labels that remain latent at test time.
+However, while FLARE's bands achieve nominal marginal coverage across the SN~Ia-dominated stream, they systematically under-cover the rare classes most valuable for follow-up: five days post-detection, the 68\% band captures only \ZTFflareSLSNsixtyeight{} of future SLSN measurements, alongside large shortfalls for TDEs and CVs (\cref{fig:observation}).
+Specifically, routing conformal multipliers by the \emph{predicted} class calibrates misclassified rare transients against common-supernova residuals.
+Moreover, the same mismatch arises across clinical subtyping, regime monitoring, and multi-source sensing whenever calibration data carry ground-truth group labels that remain latent at deployment.
 
-Existing remedies force a choice between rare-class under-coverage and excessive width (\cref{fig:gamut-overview}, top).
-Conditioning on classifier \emph{probabilities}---via conditional-guarantee conformal prediction \citep{gibbs2025conformal}, posterior localisation \citep{guan2023localized}, or label-shift mixtures \citep{podkopaev2021distribution}---controls a probability-weighted moment rather than true-class coverage.
-By \cref{prop:gap}, the two differ by the conditional covariance between class membership and miscoverage plus posterior error; whenever a rare class exhibits broader forecast residuals than the classes with which it is confused, this covariance is positive and sustains under-coverage.
-Conversely, latent-class-valid constructions---the max-class quantile \citep{barber2021limits}, two-step label-set unions \citep{timans2024adaptive}, and multi-distribution CP \citep[MDCP;][]{yang2026multi}---ignore or coarsen posterior shape, inflating widths by $1.5\times$--$2.6\times$.
+Existing remedies force a trade-off between rare-class under-coverage and excessive band width (\cref{fig:gamut-overview}, top).
+On one hand, conditioning on classifier \emph{probabilities}---via conditional-guarantee CP \citep{gibbs2025conformal}, posterior localisation \citep{guan2023localized}, or label-shift mixtures \citep{podkopaev2021distribution}---controls a probability-weighted moment rather than true-class coverage; by \cref{prop:gap}, the two differ by the conditional covariance between membership and miscoverage plus posterior error, which is positive whenever confused rare classes exhibit wider residuals.
+In contrast, latent-class-valid rules---max-class quantiles \citep{barber2021limits}, two-step label-set unions \citep{timans2024adaptive}, and multi-distribution CP \citep[MDCP;][]{yang2026multi}---coarsen posterior shape, inflating widths by $1.48\times$--$2.61\times$.
 
-To resolve this tension, we derive the population-optimal band (\cref{prop:oracle}): the set of minimal scale-weighted length satisfying per-class coverage constraints is a superlevel set of $\bar\sigma(x)\sum_c v_c\,p_c(x)f_c(y\mid x)$, with posterior $p_c(x)$, class-$c$ predictive density $f_c(y\mid x)$, posterior-mean scale $\bar\sigma(x)$, and dual weights $v_c$ up-weighting hard-to-cover classes.
-\gamut{} (\emph{Guarantees for All Members Under Type uncertainty}; \cref{fig:gamut-overview}, bottom) estimates this oracle via three modules:
+To resolve this tension, we derive the population-optimal band (\cref{prop:oracle}): the set of minimal scale-weighted length satisfying per-class coverage constraints is a superlevel set of $\bar\sigma(x)\sum_c v_c\,p_c(x)f_c(y\mid x)$, with posterior $p_c(x)$, class-$c$ predictive density $f_c(y\mid x)$, posterior-mean scale $\bar\sigma(x)$, and dual weights $v_c$.
+\gamut{} (\emph{Guarantees for All Members Under Type uncertainty}; \cref{fig:gamut-overview}, bottom)\footnote{Code and reproducibility suite: \gamutrepo{}.} estimates this oracle region via three modules:
 \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
-\item[\textbf{C1}] \textbf{Hypothesis-conditional forecaster:} shared LightGBM quantile trees queried across all $K$ hypotheses paired with leave-one-object-out smoothed residual laws $\hat f_c(y\mid x)$, letting rare classes borrow cadence and colour structure from common ones;
+\item[\textbf{C1}] \textbf{Hypothesis-conditional forecaster:} shared LightGBM quantile trees queried across all $K$ hypotheses paired with leave-one-object-out residual laws $\hat f_c(y\mid x)$, letting rare classes borrow cadence structure from common ones;
 \item[\textbf{C2}] \textbf{Calibrated membership posterior:} temperature-scaled probabilities $\hat p_c(x_0)$ fitted on calibration labels;
-\item[\textbf{C3}] \textbf{Dual-weighted level-set calibration:} a multiplicative fixed point adjusting $v_c$ to equalise per-class conformal risk-control thresholds across adaptive horizon cells, keeping the minimum eligible threshold.
+\item[\textbf{C3}] \textbf{Dual-weighted level-set calibration:} a multiplicative fixed point adjusting $v_c$ to equalise per-class conformal risk-control thresholds across adaptive horizon cells before taking the minimum eligible threshold.
 \end{itemize}
-Under FLARE's cross-conformal protocol, \gamut{} reuses out-of-fold calibration data to approximate the oracle empirically.
-Under a strict train/calibration/test split reserving a disjoint calibration half for threshold certification (\cref{thm:valid}), the identical rule guarantees finite-sample coverage for every class--horizon cell with sufficient certification objects, regardless of posterior or density misspecification.
+Under FLARE's cross-conformal protocol, \gamut{} reuses out-of-fold calibration objects to approximate the oracle band empirically.
+In contrast, under a strict train/calibration/test split with disjoint threshold certification (\cref{thm:valid}), the identical rule guarantees finite-sample coverage for every sufficiently populated class--horizon cell regardless of nuisance misspecification.
 
-\paragraph{Contributions.}
-(i) An exact coverage-gap decomposition showing why predicted-class and probability-conditioned calibration under-cover hard rare classes (\cref{prop:gap}), validated on ZTF-BTS.
-(ii) Characterisation of the shortest scale-weighted class-valid band (\cref{prop:oracle}), the \gamut{} estimator (\cref{alg:gamut}), and its strict-split finite-sample guarantee (\cref{thm:valid}).
-(iii) Evaluation across ZTF-BTS, PLAsTiCC, three UCR archives, a synthetic suite, a strict ZTF split, and two pre-registered untouched PLAsTiCC WFD chunks against 13 baselines: on ZTF, conservative valid baselines are \ZTFValidOverFlareSixtyeight{} (68\%) and \ZTFValidOverFlareNinetyfive{} (95\%) wider than FLARE, whereas \gamut{} achieves class validity at \ZTFWidthRatioSixtyeight{} and \ZTFWidthRatioNinetyfive{} times FLARE's width (\StrictWidthGamutSixtyeight{} and \StrictWidthGamutNinetyfive{} under the strict split) and is \SynValidOverGamutSixtyeight{} (68\%) and \SynValidOverGamutNinetyfive{} (95\%) narrower than valid baselines on synthetic data.
-(iv) A learned next-detection simulation with Venn--Abers recalibration that sharpens FLARE's set-closure probabilities.
+Our main contributions are fourfold:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
+\item \textbf{Coverage-Gap Diagnosis:} Formalise an exact latent-class coverage-gap decomposition (\cref{prop:gap}), explaining why predicted-class and probability-conditioned bands under-cover rare, heterogeneous classes on ZTF-BTS.
+\item \textbf{Oracle Band and Certified Framework:} Characterise the shortest scale-weighted class-valid oracle band (\cref{prop:oracle}), design the \gamut{} estimator (\cref{alg:gamut}), and prove distribution-free finite-sample validity under strict splitting (\cref{thm:valid}).
+\item \textbf{Multi-Benchmark Forecast Evaluation:} Across six main benchmarks, strict-split ZTF-BTS, a synthetic suite, and two untouched LSST cohorts (PLAsTiCC-WFD-02 and PLAsTiCC-WFD-03) against 13 baselines, restore rare-class validity while cutting width by \WidthGainValidSixtyeight{} (68\%) and \WidthGainValidNinetyfive{} (95\%) versus always-valid baselines at \RuntimeGamutZTF{}s/fold CPU cost.
+\item \textbf{Next-Observation Set-Closure Calibration:} Pair \gamut{}'s learned next-detection laws and posteriors with Venn--Abers recalibration to cut ZTF-BTS set-closure Brier scores by \CloFiveBrierGainVA{} (day 5) and \CloTenBrierGainVA{} (day 10) versus recalibrated FLARE.
+\end{itemize}

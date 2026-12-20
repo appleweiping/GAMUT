@@ -1,33 +1,34 @@
 \begin{table}[!htbp]
 \centering
-\caption{Percentage of valid settings (six main benchmarks, all origins) under the bootstrap rule used in the main text and under the pre-registered fixed tolerance (worst class $\ge$ nominal $-0.02$ / $-0.015$).}
+\caption{Percentage of valid settings across the six main benchmarks and all forecast origins (cross-conformal protocol) under the object-level bootstrap criterion and under the fixed worst-class tolerance ($\ge$ nominal $-0.0200$ at 68\%, $-0.0150$ at 95\%).}
 \label{tab:validity}
 \scriptsize
 \begin{tabular}{lcccc}
 \toprule
- & \multicolumn{2}{c}{68\%} & \multicolumn{2}{c}{95\%} \\
+ & \multicolumn{2}{c}{68\% bands} & \multicolumn{2}{c}{95\% bands} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Method & bootstrap & tolerance & bootstrap & tolerance \\
+Method & Bootstrap (\%) $\uparrow$ & Tolerance (\%) $\uparrow$ & Bootstrap (\%) $\uparrow$ & Tolerance (\%) $\uparrow$ \\
 \midrule
-FLARE & 5 & 15 & 10 & 30 \\
-Split CP & 5 & 5 & 5 & 10 \\
-CQR & 5 & 10 & 0 & 10 \\
-DCP & 0 & 10 & 0 & 15 \\
-Localized CP & 10 & 15 & 5 & 10 \\
-Label-shift mixture & 30 & 20 & 30 & 30 \\
-GCC ($p$) & 20 & 20 & 15 & 30 \\
-Learned partition & 30 & 20 & 25 & 30 \\
-CPTC & 35 & 30 & 80 & 45 \\
-Two-step CP & 100 & 100 & 100 & 100 \\
-Kandinsky CP & 70 & 30 & 55 & 40 \\
-MDCP & 100 & 100 & 100 & 80 \\
-Max-class CP & 100 & 100 & 100 & 100 \\
-Two-step CP + C1 & 100 & 100 & 100 & 100 \\
-MDCP + C1 & 100 & 85 & 100 & 80 \\
-Max-class CP + C1 & 100 & 100 & 100 & 100 \\
-\gamut{} (ours) & 100 & 85 & 90 & 90 \\
-\gamut{} (strict split) & 100 & 100 & 100 & 100 \\
-True-class Mondrian (reference) & 85 & 75 & 90 & 75 \\
+FLARE & 5.00 & 15.00 & 10.00 & 30.00 \\
+Split CP & 5.00 & 5.00 & 5.00 & 10.00 \\
+CQR & 5.00 & 10.00 & 0.00 & 10.00 \\
+DCP & 0.00 & 10.00 & 0.00 & 15.00 \\
+Localized CP & 10.00 & 15.00 & 5.00 & 10.00 \\
+Label-shift mixture & 30.00 & 20.00 & 30.00 & 30.00 \\
+GCC ($p$) & 20.00 & 20.00 & 15.00 & 30.00 \\
+Learned partition & 30.00 & 20.00 & 25.00 & 30.00 \\
+CPTC & 35.00 & 30.00 & 80.00 & 45.00 \\
+Two-step CP & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} \\
+Kandinsky CP & \underline{70.00} & 30.00 & 55.00 & 40.00 \\
+MDCP & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & 80.00 \\
+Max-class CP & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} \\
+Two-step CP + C1 & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} \\
+MDCP + C1 & \textbf{100.00} & \underline{85.00} & \textbf{100.00} & 80.00 \\
+Max-class CP + C1 & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} \\
+\rowcolor{gray!12}\gamut{} (ours) & \textbf{100.00} & \underline{85.00} & \underline{90.00} & \underline{90.00} \\
+\gamut{} (split calibration) & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} \\
+\midrule
+\textcolor{gray}{True-class Mondrian (oracle)} & 85.00 & 75.00 & 90.00 & 75.00 \\
 \bottomrule
 \end{tabular}
 \end{table}

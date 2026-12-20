@@ -1,93 +1,99 @@
 \section{Methodology: The \gamut{} Framework}
 \label{sec:method}
 
-Given prefix features $x_0$ and lead time $\ell$ in cell $b$, \gamut{} queries a shared hypothesis-conditional forecaster across all $K$ classes to obtain densities $\hat f_c(y\mid x)$ (\textbf{C1}), calibrates membership probabilities $\hat p_c(x_0)$ via temperature scaling (\textbf{C2}), and thresholds $s_v(x,y)=\bar\sigma(x)\sum_c v_c\hat p_c(x_0)\hat f_c(y\mid x)$ using dual multipliers $v_c$ that equalise per-class conformal risk-control thresholds (\textbf{C3}; \cref{fig:gamut-overview,alg:gamut}).
+Given prefix features $x_0$ and lead time $\ell$ in horizon cell $b$, \gamut{} queries a shared hypothesis-conditional forecaster across all $K$ classes to estimate conditional densities $\hat f_c(y\mid x)$ (\textbf{C1}), calibrates membership posteriors $\hat p_c(x_0)$ via temperature scaling (\textbf{C2}), and thresholds the scale-normalised mixture
+$s_v(x,y)\coloneqq\bar\sigma(x)\sum_{c=1}^K v_c\,\hat p_c(x_0)\,\hat f_c(y\mid x)$
+via multipliers $v_c$ equalising per-class risk-control thresholds (\textbf{C3}; \cref{fig:gamut-overview,alg:gamut}).
 
 \subsection{Oracle Level-Set Characterisation}
 \label{sec:oracle}
-To accommodate heteroscedasticity across brightness and horizon, we weight band length by $\omega(x)>0$ (with $\omega=1/\bar\sigma$ below) and relax $C(x)$ to an inclusion rule $I(x,y)\in[0,1]$.
+To handle heteroscedasticity across source brightness and forecast horizon, we weight band length by a positive local scale $\omega(x)>0$ (set to $1/\bar\sigma(x)$ below) and relax $C(x)$ to measurable inclusion rules $I(x,y)\in[0,1]$.
 
 \begin{proposition}[Oracle class-valid forecast band]
 \label{prop:oracle}
-Fix a cell $b$ with $\pi_{c,b}>0$ for all $c\in[K]$, and assume $Y$ has Lebesgue density $f_c(\cdot\mid x)$ given $(X=x,Z=c)$.
-If $\min_C \E_{Q_b}[\omega(X)\,|C(X)|]$ subject to $Q_b(Y\in C(X)\mid Z=c)\ge1-\alpha$ ($\forall c$) admits a feasible band of finite weighted length covering every class strictly above $1-\alpha$, an optimal band is
+Fix a cell $b$ with $\pi_{c,b}>0$ for all $c\in[K]$, and assume $Y$ admits Lebesgue density $f_c(\cdot\mid x)$ given $(X=x,Z=c)$.
+If $\min_C \E_{Q_b}[\omega(X)\,|C(X)|]$ subject to $Q_b(Y\in C(X)\mid Z=c)\ge1-\alpha$ ($\forall c\in[K]$) admits a feasible band of finite weighted length covering every class strictly above $1-\alpha$, an optimal prediction set is
 \begin{equation}
 \label{eq:oracle}
 C^\star(x)=\Big\{y\in\R:\ \tfrac{1}{\omega(x)}\textstyle\sum_{c=1}^K v^\star_{c}\,p_c(x)\,f_c(y\mid x)\ \ge 1\Big\}
 \end{equation}
-up to randomisation on $\{\sum_c v^\star_c p_c f_c=\omega\}$, where $v^\star_c=\lambda^\star_c/\pi_{c,b}$, $\lambda^\star\in\R_+^K$ maximises $(1-\alpha)\sum_c\lambda_c-\E_{Q_b}\!\int(\sum_c\tfrac{\lambda_c}{\pi_{c,b}}p_c f_c-\omega)_+dy$, and every class with $v^\star_c>0$ is covered at $1-\alpha$.
+up to boundary randomisation on $\{\sum_c v^\star_c p_c f_c=\omega\}$, where $v^\star_c=\lambda^\star_c/\pi_{c,b}$, $\lambda^\star\in\R_+^K$ maximises $(1-\alpha)\sum_c\lambda_c-\E_{Q_b}\!\int(\sum_c\tfrac{\lambda_c}{\pi_{c,b}}p_c f_c-\omega)_+dy$, and every class with $v^\star_c>0$ attains exact $1-\alpha$ coverage.
 \end{proposition}
 
-Three properties guide \gamut{}:
-(a) \emph{Scalar cell weights:} Whereas MDCP learns $x$-dependent multipliers, our marginal class programme needs only $K$ scalars $v_c$ per cell; Bayes' rule identifies MDCP's abstract density ratios \citep[Thm.~7]{yang2026multi} as $p_c(x)/\pi_{c,b}$, supplied by a class posterior as in classification \citep{sadinle2019least}.
-(b) \emph{HPD interpolation:} Constant $v_c$ recovers the shortest marginally valid weighted level set \citep{lei2013distribution,lei2014distribution}, while larger $v_c$ selectively expands coverage for class $c$.
-(c) \emph{Dominance over unions:} Class-wise unions or maxima are primal-feasible and hence no shorter in weighted length than $C^\star$.
-With $\omega=1/\bar\sigma$ and $\bar\sigma(x)=\sum_c p_c(x)\sigma_c(x)$, $K=1$ under symmetric unimodal residuals recovers FLARE's normalised-residual band \citep{lei2018distribution}.
+Three properties of \cref{prop:oracle} directly guide \gamut{}:
+(a) \emph{Scalar cell weights:} Whereas MDCP fits covariate-dependent networks $\lambda_k(x)$, our per-class programme needs only $K$ scalars $v_c$ per cell; Bayes' rule identifies MDCP's density ratios \citep[Thm.~7]{yang2026multi} as $p_c(x)/\pi_{c,b}$, supplied by a class posterior as in set classification \citep{sadinle2019least}.
+(b) \emph{Selective HPD expansion:} Uniform $v_c$ recovers the shortest marginal weighted highest-predictive-density (HPD) set \citep{lei2013distribution,lei2014distribution}, while larger $v_c$ expands coverage along class-$c$ modes whenever $p_c(x)$ is non-trivial.
+(c) \emph{Dominance over unions:} Class-wise unions and maxima are primal-feasible and hence no shorter in weighted length than $C^\star$.
+With $\omega(x)=1/\bar\sigma(x)$ and $\bar\sigma(x)=\sum_{c=1}^K p_c(x)\sigma_c(x)$, $s_v$ is dimensionless across horizons and recovers FLARE's residual band \citep{lei2018distribution} when $K=1$.
 
-\begin{remark}[Scale-weighted length]
+\begin{remark}[Role of local scale weighting]
 \label{rem:abs}
-Setting $\omega\equiv1$ thresholds raw density at one bin-wide constant, concentrating coverage on sharp forecasts while abandoning uncertain objects.
-Omitting $\bar\sigma$ shortens unweighted length by 2--16\% while trading coverage across objects and horizons (\cref{app:ablation}); we retain $\omega=1/\bar\sigma$ for even forecast adaptivity.
+Setting $\omega\equiv1$ thresholds raw density at one cell-wide constant, concentrating coverage on low-variance prefixes while abandoning uncertain objects.
+Weighting by $1/\bar\sigma(x)$ equalises length cost per unit of local uncertainty across horizons (\cref{app:ablation}).
 \end{remark}
 
 \subsection{Three-Component Estimator (C1--C3)}
 \label{sec:c3}
+Approximating \cref{eq:oracle} from finite calibration data couples three mechanisms: shared conditional quantile trees prevent rare-class variance collapse (\textbf{C1}), temperature scaling aligns classifier scores with Bayes likelihood weights (\textbf{C2}), and threshold-equalising conformal risk control enforces per-class validity without common-class bloat (\textbf{C3}).
+
 \paragraph{C1: Hypothesis-conditional forecaster.}
-We train three shared LightGBM models (median and 16\%/84\% quantiles) using FLARE's features augmented with the one-hot true class.
-Querying them under each hypothesis $c\in[K]$ gives $\hat\mu_c(x)$ and $\hat\sigma_c(x)=\max\{(\hat q_{84,c}-\hat q_{16,c})/2,\sigma_{\min}\}$, letting small classes borrow cadence, colour, and lead-time splits from abundant ones.
-On out-of-fold calibration predictions, we estimate per $(c,b)$ the density $\hat g_{c,b}$ of $(y-\hat\mu_c)/\hat\sigma_c$ via a Gaussian-smoothed histogram on $[-60,60]$ with bandwidth twice Silverman's rule (validation-selected; \cref{app:hyper}), pooling bins of class $c$ with $<150$ points to obtain $\hat f_c(y\mid x)=\hat g_{c,b}((y-\hat\mu_c)/\hat\sigma_c)/\hat\sigma_c$.
-When scoring a calibration point under its own true class, all points of that object are held out of $\hat g_{c,b}$, preventing self-kernel density inflation.
+We fit three shared gradient-boosted quantile models (median and 16\%/84\% quantiles) on prefix and lead-time features augmented with the one-hot class vector.
+Querying them under every hypothesis $c\in[K]$ yields $\hat\mu_c(x)$ and $\hat\sigma_c(x)=\max\{(\hat q_{84,c}-\hat q_{16,c})/2,\sigma_{\min}\}$, letting rare classes borrow cadence and colour splits from abundant classes.
+From out-of-fold calibration residuals $(y-\hat\mu_c)/\hat\sigma_c$, we estimate per-$(c,b)$ densities $\hat g_{c,b}$ via Gaussian kernel smoothing (pooling sparse bins toward the class-wide residual law) to obtain $\hat f_c(y\mid x)=\hat g_{c,b}((y-\hat\mu_c)/\hat\sigma_c)/\hat\sigma_c$.
+When scoring a calibration point of object $i$ under its true class $z_i$, all points of object $i$ are held out of $\hat g_{z_i,b}$ to avoid self-density bias.
 
 \paragraph{C2: Calibrated membership posterior.}
-Because \cref{eq:oracle} uses $p_c$ as a likelihood-ratio weight, we temperature-scale raw classifier probabilities \citep{guo2017calibration}: $\hat p_c(x_0)\propto \tilde p_c(x_0)^{1/T}$, fitting $T>0$ by calibration NLL.
-Although the classifier targets $\P(Z=c\mid x_0)$ whereas $Q_b(Z=c\mid x)$ also conditions on observing a point in cell $b$, multiplicative observation-rate factors $a_{c,b}$ are absorbed into $v_c$ up to input normalisation; residual approximation error affects width but never compromises strict-split validity (\cref{thm:valid}).
+Because \cref{eq:oracle} weights candidate trajectories linearly by $p_c(x)$, over-confident raw scores prematurely suppress rare-class modes.
+We therefore temperature-scale raw classifier probabilities \citep{guo2017calibration} via $\hat p_c(x_0)\propto \tilde p_c(x_0)^{1/T}$, fitting $T>0$ by calibration cross-entropy.
+Multiplicative cell observation-rate factors separating $\P(Z=c\mid x_0)$ from $Q_b(Z=c\mid x)$ are absorbed into $v_c$ up to normalisation, and residual posterior error never compromises strict-split validity (\cref{thm:valid}).
 
 \paragraph{C3: Dual-weighted level-set calibration.}
-Let $s_v(x,y)=\bar\sigma(x)\sum_c v_c\hat p_c(x_0)\hat f_c(y\mid x)$ and let $L_i(t)$ be the fraction of object $i$'s cell-$b$ points missed by $\{y:s_v(x,y)\ge t\}$.
-Per-class conformal risk control \citep{angelopoulos2024conformal} sets
+With $\bar\sigma(x)=\sum_{c=1}^K\hat p_c(x_0)\hat\sigma_c(x)$ and $s_v(x,y)=\bar\sigma(x)\sum_{c=1}^K v_c\hat p_c(x_0)\hat f_c(y\mid x)$, let $L_i(t)\in[0,1]$ be the fraction of object $i$'s cell-$b$ points missed by $\{y:s_v(x,y)\ge t\}$.
+Over the $n_c$ class-$c$ calibration objects in cell $b$, per-class conformal risk control \citep{angelopoulos2024conformal} defines
 \begin{equation}
 \label{eq:crc}
-t_{c}(v)=\sup\Big\{t\in\R:\ \textstyle\sum_{i:z_i=c}L_i(t)\le \alpha(n_{c}+1)-1\Big\}
+t_{c}(v)=\sup\Big\{t\in\R:\ \textstyle\sum_{i:\,z_i=c}L_i(t)\le \alpha(n_{c}+1)-1\Big\}.
 \end{equation}
-over the $n_c$ class-$c$ calibration objects in cell $b$.
-Using only calibration labels and lead times, we merge adjacent bins until every class with $\ge\lceil2/\alpha\rceil$ calibration objects overall has $\ge\lceil2/\alpha\rceil$ per cell---retaining 6--10 of ZTF's 10 bins at 68\% (2--7 at 95\%), all 6 UCR bins, and 4--9 PLAsTiCC cells at 68\% (1--2 at 95\%, yielding horizon-pooled class validity; \cref{app:cert}).
-The cell threshold is $\hat t_b=\min_c t_c(v)$ over eligible classes with $n_c\ge 1/\alpha-1$.
-To prevent a single class from pulling $\hat t_b$ down, we equalise $t_c(v)$ via the damped multiplicative fixed point
+Using calibration labels and lead times alone, we greedily merge adjacent bins until every class with $\ge\lceil2/\alpha\rceil$ calibration objects overall has $\ge\lceil2/\alpha\rceil$ per cell, and set $\hat t_b=\min_c t_c(v)$ over eligible classes ($n_{c,b}\ge 1/\alpha-1$).
+To approximate complementary slackness ($t_c(v)=\bar t$; \cref{app:proofs}) so one hard class cannot pull $\hat t_b$ down, we iterate the damped multiplicative update
 \begin{equation}
 \label{eq:dual}
 v_c\leftarrow v_c\cdot\mathrm{clip}\big((\bar t/t_c(v))^{1/2},\tfrac12,2\big),
 \end{equation}
-with $\bar t$ the geometric mean of included $t_c(v)$ and $v$ renormalised to unit geometric mean, starting from $v_c=1/\hat\pi_c$ and stopping at $\max_c|\log(t_c/\bar t)|<0.005$ or 100 steps.
-This heuristic requires a median of \DualItersMedian{} iterations per cell, hitting the cap in \DualItersCapPct{} of cells (\DualItersCapSmall{} on PLAsTiCC-train and ECG5000 at 95\% as slack weights decay toward zero).
-Coverage uses exact scores $s_{\hat v_b}(x,y)$, while band length is integrated on a shared grid (400 uniform points across $\pm8\hat\sigma_c$ for $\hat p_c\ge10^{-3}$ plus 49 points within $\pm3\hat\sigma_c$ per hypothesis, shared with Kandinsky CP and MDCP); empty calibration cells borrow the nearest cell's $(\hat v_b,\hat t_b)$.
-Calibration and inference take \RuntimeGamutZTF{}s per ZTF fold (\cref{alg:gamut,app:runtime}).
+with $\bar t$ the geometric mean of eligible $t_c(v)$ and $v$ renormalised to unit geometric mean, starting at $v_c=1/\hat\pi_c$ until $\max_c|\log(t_c/\bar t)|<\tau$ or $I_{\max}$ steps (empty calibration cells borrow the nearest cell's $(\hat v_b,\hat t_b)$; \cref{alg:gamut}).
 
 \begin{algorithm}[t]
 \caption{\gamut{} Calibration and Prediction}
 \label{alg:gamut}
 \begin{algorithmic}[1]
-\REQUIRE Calibration objects with labels $z_i$; forecasts $\hat\mu_c,\hat\sigma_c$ (\textbf{C1}); raw posteriors $\tilde p$; level $\alpha$
-\STATE Fit $T\gets\argmin_T \text{NLL}(\tilde p^{1/T}, z)$; normalise $\hat p\propto \tilde p^{1/T}$ \hfill (\textbf{C2})
-\STATE Fit residual laws $\hat g_{c,b}$; score calibration points leave-one-object-out \hfill (\textbf{C1})
+\REQUIRE Calibration objects with labels $z_i$; forecasts $\hat\mu_c,\hat\sigma_c$ (\textbf{C1}); raw posteriors $\tilde p$; target miscoverage $\alpha$
+\STATE Fit $T\gets\argmin_T \text{NLL}(\tilde p^{1/T}, z)$; set $\hat p\propto \tilde p^{1/T}$ \hfill (\textbf{C2})
+\STATE Fit $\hat g_{c,b}$ and score calibration leave-one-object-out \hfill (\textbf{C1})
 \STATE Merge adjacent bins until classes with $\ge\lceil2/\alpha\rceil$ objects overall have $\ge\lceil2/\alpha\rceil$ per cell
-\FOR{each horizon cell $b$}
-\STATE Set $v\gets 1/\hat\pi$; iterate \cref{eq:dual} until $\max_c|\log(t_c/\bar t)|<0.005$ or 100 steps \hfill (\textbf{C3})
+\FOR{each merged horizon cell $b$}
+\STATE Set $v\gets 1/\hat\pi$; iterate \cref{eq:dual} until $\max_c|\log(t_c/\bar t)|<\tau$ or $I_{\max}$ steps \hfill (\textbf{C3})
 \STATE Set $\hat t_b\gets\min_c t_c(v)$ over classes with $n_{c,b}\ge1/\alpha-1$; store $\hat v_b\gets v$
 \ENDFOR
-\STATE \textbf{Predict:} $C(x)=\big\{y:\bar\sigma(x)\sum_c \hat v_{b(x),c}\,\hat p_c(x_0)\hat f_c(y\mid x)\ge \hat t_{b(x)}\big\}$
+\STATE \textbf{Predict:} $C(x)=\{y\in\R: s_{\hat v_{b(x)}}(x,y)\ge \hat t_{b(x)}\}$
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Finite-Sample Guarantees and Operating Protocols}
+\subsection{Finite-Sample Guarantees and Complexity}
 \label{sec:theory}
 
 \begin{theorem}[Finite-sample per-class validity under strict split]
 \label{thm:valid}
 Assume base classifiers and forecasters are trained disjointly from calibration and test objects, and calibration and test objects are exchangeable within each true class.
-Split calibration objects by stratified halves into $A$ and $B$: on $A$, fit $T$, $\hat\pi$, $\hat g_{c,b}$ (bandwidth and pooling included), merged cells, and weights $\hat v_b$; on $B$, compute $t_c(\hat v_b)$ via \cref{eq:crc} and $\hat t_b=\min_c t_c(\hat v_b)$ over classes with $n^B_{c,b}\ge 1/\alpha-1$.
-Conditional on $A$ and on the class labels and cell memberships of $B$, every class $c$ with $n^B_{c,b}\ge1/\alpha-1$ satisfies $\cov_{c,b}(C)\ge1-\alpha$ in every cell $b$ populated in $B$.
+Split calibration objects by stratified halves into $A$ and $B$: on $A$, fit $T$, $\hat\pi$, $\hat g_{c,b}$ (including bandwidth and bin pooling), merged cells, and weights $\hat v_b$; on $B$, evaluate $t_c(\hat v_b)$ via \cref{eq:crc} and set $\hat t_b=\min_c t_c(\hat v_b)$ over classes with $n^B_{c,b}\ge 1/\alpha-1$.
+Conditional on $A$ and on the class labels and cell memberships of $B$, every class $c$ with $n^B_{c,b}\ge1/\alpha-1$ satisfies $\cov_{c,b}(C)\ge1-\alpha$ in every cell $b$ present in $B$.
 \end{theorem}
 
-The proof (\cref{app:proofs}) pairs conformal risk control on $B$ with monotonicity of $L_i(t)$ in $t$.
-Validity requires only accurate calibration labels and $n^B_{c,b}\ge1/\alpha-1$; misspecified $\hat p_c$ or $\hat f_c$ affects only width, unlike Kandinsky CP's reliance on exact $\P(Z\mid X,Y)$.
-Default \gamut{} uses all out-of-fold calibration objects under FLARE's cross-conformal protocol---where overlapping base-model folds preclude exact finite-sample guarantees for every method \citep{barber2021predictive} and in-sample VC bounds (\cref{app:proofs}) are loose---and is validated empirically; \emph{\gamut{} (strict split)} executes the exact three-way + $A/B$ protocol of \cref{thm:valid} (\cref{app:cert}).
+The proof (\cref{app:proofs}) pairs conformal risk control on half $B$ with pointwise monotonicity of $L_i(t)$ in $t$.
+Crucially, finite-sample validity relies solely on accurate calibration labels and $n^B_{c,b}\ge1/\alpha-1$: arbitrary estimation error in the hypothesis forecaster $\hat f_c$, temperature-scaled posterior $\hat p_c$, or half-$A$ dual weights $\hat v_b$ affects band efficiency alone, avoiding Kandinsky CP's dependence on well-specified joint posteriors $\P(Z\mid X,Y)$.
+Under FLARE's five-fold cross-conformal protocol---where overlapping base-model folds preclude exact finite-sample guarantees for any method \citep{barber2021predictive} and uniform-convergence VC bounds (\cref{app:proofs}) are conservative---default \gamut{} fits $(\hat v_b,\hat t_b)$ across all out-of-fold calibration objects for statistical efficiency, whereas \emph{\gamut{} (strict split)} executes the exact disjoint three-way plus $A/B$ certification protocol of \cref{thm:valid} (\cref{app:cert}).
+
+\paragraph{Computational Complexity.}
+Let $N_{\mathrm{cal}}$ denote total calibration measurements across $n$ objects, $K$ the number of latent classes, $B$ the number of merged horizon cells, $I_{\max}$ the fixed-point iteration budget, $T_{\mathrm{tree}}$ the evaluation cost of the shared quantile tree ensemble, and $G$ the size of the 1D quadrature grid used only when integrating band length.
+Precomputing leave-one-object-out densities $\hat f_c(y_j\mid x_j)$ across all $K$ hypotheses requires $O(N_{\mathrm{cal}}K)$ array operations and $O(N_{\mathrm{cal}}K)$ memory once per fold.
+Within cell $b$ containing $N_b$ calibration points, each fixed-point update (\cref{eq:dual}) forms $s_v$, aggregates object losses $L_i(t)$, and locates per-class thresholds $t_c(v)$ by sorting in $O(N_b K+N_b\log N_b)$ time, giving total per-fold calibration complexity $O\big(N_{\mathrm{cal}}K+\sum_{b=1}^B I_{\max}(N_b K+N_b\log N_b)\big)$ without neural dual gradient loops (MDCP) or two-stage multinomial plus quantile regression fits (Kandinsky CP).
+At test time, exact point-inclusion queries $y\in C(x)$ cost $O(K T_{\mathrm{tree}})$ time, and explicit $G$-point interval-length integration costs $O(K T_{\mathrm{tree}}+K G)$ time per query.
