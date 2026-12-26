@@ -56,9 +56,12 @@ def observation():
         ax.scatter([pc[c] for c in CLS], np.arange(len(CLS)) + (j - 2) * 0.1, s=9, color=ramp[j % 5], zorder=3,
                    label=f"day {h:g}", edgecolor="white", linewidth=0.3)
     ax.axvline(0.68, color=INK2, ls="--", lw=0.7)
+    ax.set_xlim(0.385, 0.735); ax.set_xticks([0.4, 0.5, 0.6, 0.7])
     ax.set_yticks(np.arange(len(CLS))); ax.set_yticklabels([LABEL[c] for c in CLS]); ax.invert_yaxis()
     ax.set_xlabel("class coverage (68% band)"); style(ax); ax.grid(axis="x", color=GRID, lw=0.5)
-    ax.legend(fontsize=5, loc="lower left", handletextpad=0.1, borderaxespad=0.1, labelspacing=0.2)
+    leg = ax.legend(fontsize=4.7, loc="lower left", frameon=True, facecolor="white", edgecolor=GRID,
+                    framealpha=0.96, handletextpad=0.15, borderpad=0.24, borderaxespad=0.25, labelspacing=0.18)
+    leg.get_frame().set_linewidth(0.5)
     ax = axes[1]
     mis = [R[(h, 0.32)]["FLARE"]["misclassified_coverage"] for h in hs]
     f = [R[(h, 0.32)]["FLARE"]["misclassified_fraction"] for h in hs]
@@ -67,10 +70,10 @@ def observation():
     ax.plot(hs, cor, color=BLUE, marker="o", ms=3, lw=1.2, label="correct class")
     ax.plot(hs, mis, color=ORANGE, marker="s", ms=3, lw=1.2, label="misclassified")
     ax.axhline(0.68, color=INK2, ls="--", lw=0.7)
-    ax.set_xlabel("forecast origin (days)"); ax.set_ylabel("coverage"); style(ax)
+    ax.set_xlabel("forecast origin (days)"); ax.set_ylabel("coverage", labelpad=2.0); style(ax)
     ax.legend(fontsize=5, loc="center left", bbox_to_anchor=(0.02, 0.66))
-    fig.tight_layout(pad=0.3, w_pad=0.6)
-    fig.savefig(OUT / "observation.pdf"); plt.close(fig)
+    fig.tight_layout(pad=0.3, w_pad=1.35)
+    fig.savefig(OUT / "observation.pdf", metadata={"Creator": "", "Producer": "", "Author": "", "Title": ""}); plt.close(fig)
 
 
 def ztf_classes():
@@ -146,4 +149,13 @@ def day50():
 
 
 if __name__ == "__main__":
-    observation(); ztf_classes(); day50()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", choices=["observation", "ztf_classes", "day50"], default=None)
+    args = ap.parse_args()
+    if args.only in (None, "observation"):
+        observation()
+    if args.only in (None, "ztf_classes"):
+        ztf_classes()
+    if args.only in (None, "day50"):
+        day50()
