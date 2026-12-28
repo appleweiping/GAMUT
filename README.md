@@ -1,5 +1,9 @@
 # GAMUT — Class-Conditional Conformal Forecast Bands Under Latent Type Uncertainty
 
+<p align="center">
+  <img src="paper/figures/gamut_framework.png" alt="GAMUT Framework Overview" width="100%">
+</p>
+
 **GAMUT** (*Guarantees for All Members Under Type uncertainty*) is a conformal calibration framework for multi-horizon forecast bands that targets coverage **for every latent class**. Ground-truth classes are observed in calibration data (for instance from spectroscopy) but remain latent at test time, where only a prefix-based classifier posterior is available. Under FLARE's five-fold cross-conformal protocol, GAMUT reuses out-of-fold calibration objects to approximate the population-optimal level-set band empirically; under a strict train/calibration/test split with disjoint threshold certification, the identical calibration rule guarantees finite-sample coverage for every sufficiently populated class–horizon cell regardless of posterior or density misspecification.
 
 The motivating application is early light-curve forecasting of astronomical transients with [FLARE](https://github.com/applecider-ml/flare) on the ZTF Bright Transient Survey (ZTF-BTS). While FLARE's bands achieve nominal marginal coverage over the SN Ia-dominated stream, routing conformal multipliers by the *predicted* class systematically under-covers misclassified rare transients such as superluminous supernovae (SLSNe), tidal disruption events (TDEs), and cataclysmic variables (CVs).
