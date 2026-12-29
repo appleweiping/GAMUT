@@ -3,7 +3,7 @@
 # Waits for the download, builds the benchmark, cross-fits origins 5/15/30 with the PLAsTiCC recipe, evaluates every method.
 cd "$(dirname "$0")/.."
 PY=${PYTHON:-python}
-FLARE_REPO=${FLARE_REPO:-../flare}
+FLARE_REPO=${FLARE_REPO:-external/flare}
 while pgrep -f "plasticc_test_lightcurves_02" >/dev/null; do sleep 20; done
 gzip -t data/raw/plasticc/plasticc_test_lightcurves_02.csv.gz || { echo "download corrupt"; exit 1; }
 mkdir -p data/plasticc_wfd

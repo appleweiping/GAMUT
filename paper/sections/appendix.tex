@@ -11,7 +11,7 @@ For each forecast origin $h\in\{5,10,15,20,30\}$ days since first detection, inp
 Targets comprise all subsequent $g$- or $r$-band detections in $h<t\le90$ days, expressed in AB magnitudes relative to the brightest prefix detection.
 Outer folds follow FLARE's exact deterministic five-fold class-stratified split over the concatenated train/validation/test pool.
 FLARE's hierarchical classifier is retrained in every fold using its released recipe to produce uncalibrated probabilities $\tilde p(x_0)$, and FLARE's baseline routes conformal multipliers by $\argmax_c \tilde p_c(x_0)$.
-Whereas deployed FLARE switches to a class-weighted point forecaster when the argmax class is rare, all methods here share one pooled base forecaster (and shared \textbf{C1} where applicable) so differences isolate calibration.
+Whereas deployed FLARE switches to a class-weighted point forecaster when the argmax class is rare, all methods here share one pooled base forecaster (and shared $\mathbf{C_1}$ where applicable) so differences isolate calibration.
 
 \paragraph{PLAsTiCC.}
 From the unblinded LSST PLAsTiCC release \citep{kessler2019models,hlozek2023results}, $g$-, $r$-, and $i$-band detections are mapped to FLARE's event representation (days since first detection and log flux in $\mu$Jy), filtered by FLARE's quality criteria ($\ge8$ detections within 100 days, including at least two in $g$ and two in $r$), and featurised identically to ZTF-BTS without external host-catalogue features; classes with fewer than 30 objects are omitted.
@@ -23,10 +23,10 @@ Observing the first $h\in\{20,40,60\}\%$ of each series, we extract a 32-point r
 Because standard UCR releases $z$-normalise series across their full length, future scale information leaks mildly into prefixes \citep{renault2025early} identically for all methods (\cref{app:limits}); on phase-folded StarLightCurves, future steps correspond to later orbital or pulsation phases.
 
 \paragraph{Cross-Fitting and \gamut{} Implementation Constants.}
-In each outer fold, base classifiers and LightGBM quantile forecasters (127 leaves, minimum child samples 100, feature fraction 0.60, bagging fraction 0.80) are trained on the remaining four folds using an 85/15 object-level split for early stopping, with learning rate 0.05 (up to 24 subsampled training targets per object) on ZTF-BTS and learning rate 0.10 (up to 16 targets per object) elsewhere; test evaluation retains every future observation.
+In each outer fold, base classifiers and LightGBM quantile forecasters (127 leaves, minimum child samples 100, feature fraction 0.60, bagging fraction 0.80) are trained on the remaining four folds using an 85\%--15\% object-level split for early stopping, with learning rate 0.05 (up to 24 subsampled training targets per object) on ZTF-BTS and learning rate 0.10 (up to 16 targets per object) elsewhere; test evaluation retains every future observation.
 Forecast scale is $\hat\sigma=\max(|\hat q_{84}-\hat q_{16}|/2,0.05)$ per FLARE, and lead-time grids use FLARE's bin edges on astronomical benchmarks and six equal-width bins across the remaining UCR horizon.
-In \textbf{C1}, standardised residual laws $\hat g_{c,b}$ use a Gaussian-smoothed histogram over $[-60,60]$ with bandwidth twice Silverman's rule (selected on nested validation folds; \cref{app:hyper}) and $<150$-point bin pooling.
-In \textbf{C3}, adaptive merging retains 6--10 of ZTF-BTS's 10 bins at 68\% (2--7 at 95\%), all 6 UCR bins, and 4--9 PLAsTiCC cells at 68\% (1--2 at 95\%, yielding horizon-pooled class validity; \cref{app:cert}); the dual fixed point ($\tau=0.005$, $I_{\max}=100$) requires a median of \DualItersMedian{} iterations per cell (reaching 100 steps in \DualItersCapPct{} of cells as inactive slack weights decay).
+In $\mathbf{C_1}$, standardised residual laws $\hat g_{c,b}$ use a Gaussian-smoothed histogram over $[-60,60]$ with bandwidth twice Silverman's rule (selected on nested validation folds; \cref{app:hyper}) and $<150$-point bin pooling.
+In $\mathbf{C_3}$, adaptive merging retains 6--10 of ZTF-BTS's 10 bins at 68\% (2--7 at 95\%), all 6 UCR bins, and 4--9 PLAsTiCC cells at 68\% (1--2 at 95\%, yielding horizon-pooled class validity; \cref{app:cert}); the dual fixed point ($\tau=0.005$, $I_{\max}=100$) requires a median of \DualItersMedian{} iterations per cell (reaching 100 steps in \DualItersCapPct{} of cells as inactive slack weights decay).
 Coverage uses exact continuous scores $s_{\hat v_b}(x,y)$, while band width is integrated numerically over 400 uniform points across $\pm8\hat\sigma_c$ ($\hat p_c\ge10^{-3}$) plus 49 local points within $\pm3\hat\sigma_c$ per hypothesis, shared identically with Kandinsky CP and MDCP.
 
 \FloatBarrier
@@ -61,11 +61,11 @@ Early under-coverage concentrates sharply on misclassified rare transients, and 
 \section{Complete Per-Benchmark and Per-Origin Results}
 \label{app:results}
 \Cref{fig:day50} evaluates FLARE's day-50 coverage slice diagnostic \citep{sasli2026forecast}, showing the fraction of detections in the 45--55 day window captured by FLARE and \gamut{} across forecast origins.
-\Cref{tab:validity} compares object-level bootstrap and fixed-tolerance validity rates across the six main benchmarks, \cref{tab:perbench} summarises worst-class coverage and relative width per benchmark, and the subsequent tables report complete metrics for every benchmark, origin, and level.
+\Cref{tab:validity} compares object-level bootstrap and fixed-tolerance validity rates across the six main benchmarks, \cref{tab:perbench} summarises worst-class coverage and relative width per benchmark, and \cref{tab:per_origin_first}--\cref{tab:per_origin_last} report complete metrics for every benchmark, origin, and level.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/day50.pdf}
-\caption{Day-50 ZTF-BTS coverage slice following the diagnostic format of \citet{sasli2026forecast}: fraction of future measurements within 45--55 days post-detection falling inside the nominal 68\% (left) and 95\% (right) forecast bands per true spectroscopic class. Within each class, the five points from left to right correspond to forecast origins 5, 10, 15, 20, and 30 days, with vertical bars indicating 95\% object-level bootstrap intervals and dashed lines marking nominal levels.}
+\caption{Day-50 ZTF-BTS coverage slice following \citet{sasli2026forecast}: fraction of future detections in 45--55\,d falling inside nominal 68\% (left) and 95\% (right) bands per spectroscopic class across origins $5,10,15,20,30$\,d (left to right), with 95\% object-bootstrap bars and dashed targets.}
 \label{fig:day50}
 \end{figure}
 \input{tables/validity}
@@ -76,11 +76,13 @@ Early under-coverage concentrates sharply on misclassified rare transients, and 
 \FloatBarrier
 \section{Extended Component Ablations}
 \label{app:ablation}
+\Cref{tab:ablation_full} reports disaggregated worst-class coverage, relative band width, and class-coverage gap across all component ablations and design choices at both 68\% and 95\% nominal levels.
 \input{tables/ablation_full}
 
 \FloatBarrier
 \section{Hyperparameter Sensitivity on Validation Folds}
 \label{app:hyper}
+\Cref{tab:hyper} summarises nested validation sensitivity across kernel bandwidth multipliers, bin-pooling thresholds, dual iteration budgets, and horizon-merging rules.
 \FloatBarrier
 \input{tables/hyper}
 \FloatBarrier
@@ -115,7 +117,7 @@ Prefix covariates follow $X_0\mid Z=c\sim\mathcal N(m_c,I_2)$ with centres $m_1=
 Each object is observed at 10 future lead times $t\in\{10,20,\dots,100\}$ according to $Y=a_c X_{0,1}(t/100)+s_c(0.3+t/100)\,\varepsilon$ with standard normal $\varepsilon$, slopes $a=(1,-0.5,2)$, and scales $s=(0.4,0.8,1.6)$, making the rarest class simultaneously steepest and widest.
 Every method receives analytical posteriors distorted by inverse temperature $\kappa\in\{0.5,1,2\}$ ($\kappa=1$ being Bayes-optimal), exact conditional moments $(\mu_c,\sigma_c)$ for \textbf{C1}, and exact mixture moments and quantiles for pooled forecasters, isolating conformal calibration from estimation noise.
 Because \textbf{C2}'s temperature scaling inverts multiplicative power distortions exactly, \gamut{} produces identical bands across $\kappa$ to four decimal places (whereas removing \textbf{C2} widens bands by \AblRawKtwoSixtyeight{} at $\kappa=2$, 68\%).
-Population oracle bands (\cref{prop:oracle}) are computed via 200,000 Monte-Carlo draws, and theoretical class coverages in \cref{tab:prop2} are evaluated via \cref{eq:gap}.
+Population oracle bands (\cref{prop:oracle}) are computed via 200,000 Monte-Carlo draws, full calibration and temperature-distortion results across $\kappa\in\{0.5,1,2\}$ are reported in \cref{tab:synthetic}, and theoretical class coverages in \cref{tab:prop2} are evaluated via \cref{eq:gap}.
 \FloatBarrier
 \input{tables/synthetic}
 \FloatBarrier
@@ -123,6 +125,7 @@ Population oracle bands (\cref{prop:oracle}) are computed via 200,000 Monte-Carl
 \FloatBarrier
 \section{Computational Runtime}
 \label{app:runtime}
+\Cref{tab:runtime} compares single-core CPU calibration and test-evaluation wall-clock runtimes per fold across all benchmarks and calibration methods.
 \input{tables/runtime}
 
 \FloatBarrier
@@ -159,7 +162,7 @@ Classes with $<30$ validation residuals (SLSN, AGN, TDE) use pooled validation r
 Shipped $p_{\rm singleton}$ is over-dispersed (calibration slopes \CloFiveSlopeDep{} and \CloTenSlopeDep{}); Venn--Abers recalibration improves its ECE but cannot recover sharpness or ranking.
 Relative to deployed $p_{\rm singleton}$ with identical Venn--Abers recalibration, our estimator reduces Brier score by \CloFiveBrierGainVA{} at day 5 (paired 95\% CI \CloFiveDBrierVA{}) and \CloTenBrierGainVA{} at day 10 (\CloTenDBrierVA{})---and by \CloFiveBrierGain{} and \CloTenBrierGain{} against uncalibrated FLARE---while lifting AUC from \CloFiveAUCDep{} to \CloFiveAUCOurs{} and from \CloTenAUCDep{} to \CloTenAUCOurs{} at matching ECE.
 Controlled ablations show that a pooled-forecaster empirical-residual control achieves Brier \CloFiveBrierPooled{} and \CloTenBrierPooled{} (AUC \CloFiveAUCPooled{}, \CloTenAUCPooled{}), argmax-only draws achieve \CloFiveBrierArgmax{} and \CloTenBrierArgmax{}, and evaluating FLARE's Gaussian at the exact next timestamp yields \CloFiveBrierRealTime{} and \CloTenBrierRealTime{}---confirming that replacing the fixed-scatter Gaussian simulation with learned empirical residual laws drives the primary calibration gain while hypothesis-conditional mixing adds further sharpness.
-Even without post-hoc recalibration, our raw mixture satisfies FLARE's $\pm0.10$ five-bin calibration tolerance in \CloFiveProfOursRaw{} (day 5, max deviation \CloFiveProfDevOursRaw{}) and \CloTenProfOursRaw{} (day 10, max deviation \CloTenProfDevOursRaw{}) bins versus \CloFiveProfDep{} (\CloFiveProfDevDep{}) and \CloTenProfDep{} (\CloTenProfDevDep{}) for shipped FLARE.
+Even without post-hoc recalibration, our raw mixture satisfies FLARE's $\pm0.10$ five-bin calibration tolerance in \CloFiveProfOursRaw{} reliability bins (day 5, max deviation \CloFiveProfDevOursRaw{}) and \CloTenProfOursRaw{} bins (day 10, max deviation \CloTenProfDevOursRaw{}) versus \CloFiveProfDep{} (\CloFiveProfDevDep{}) and \CloTenProfDep{} (\CloTenProfDevDep{}) for shipped FLARE.
 \input{tables/closure}
 \input{tables/closure_class}
 \begin{figure}[!htbp]

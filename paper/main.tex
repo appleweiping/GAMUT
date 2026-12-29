@@ -1,3 +1,6 @@
+\pdfsuppressptexinfo=15
+\pdfinfoomitdate=1
+\pdftrailerid{}
 \documentclass{article}
 
 \usepackage{microtype}
@@ -9,13 +12,22 @@
 \usepackage{colortbl}
 \usepackage{float}
 \usepackage{placeins}
+\usepackage{balance}
 \usepackage{hyperref}
 \newcommand{\theHalgorithm}{\arabic{algorithm}}
 \usepackage{icml2026}
+\makeatletter
+\renewcommand{\Notice@String}{Preliminary work. Under review by the
+International Conference on Machine Learning (ICML 2027)\@. Do not distribute.}
+\makeatother
 \hypersetup{
-  pdftitle={GAMUT: Class-Conditional Conformal Forecast Bands Under Latent Type Uncertainty},
-  pdfauthor={Anonymous Authors},
-  pdfsubject={Under Review}
+  pdfinfo={},
+  pdftitle={},
+  pdfauthor={},
+  pdfsubject={},
+  pdfkeywords={},
+  pdfcreator={},
+  pdfproducer={}
 }
 
 \usepackage{amsmath}
@@ -51,8 +63,9 @@
 \crefname{appendix}{Appendix}{Appendices}
 \Crefname{appendix}{Appendix}{Appendices}
 
+\newif\ifgamutanon\gamutanontrue
 \newcommand{\gamut}{GAMUT}
-\newcommand{\gamutrepo}{\url{https://anonymous.4open.science/r/GAMUT-2027}}
+\newcommand{\gamutrepo}{\url{https://github.com/gamut-anon-2027/GAMUT}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\E}{\mathbb{E}}
 \renewcommand{\P}{\mathbb{P}}
@@ -89,11 +102,11 @@
 \input{sections/related}
 \input{sections/conclusion}
 
+\clearpage
+\nobalance
+
 \section*{Impact Statement}
 \input{sections/impact}
-
-\section*{Software and Data}
-Source code implementing \gamut{}, all thirteen external baselines, the benchmark builders, pre-registration checksums, and end-to-end reproduction scripts is available at \gamutrepo{} and included in the anonymous supplementary material. All empirical benchmarks draw on publicly available datasets: the Zwicky Transient Facility Bright Transient Survey \citep{bellm2019ztf,fremling2020bts,perley2020bts} via the published FLARE feature and model pipeline \citep{sasli2026flare,sasli2026forecast}, the unblinded LSST PLAsTiCC simulation \citep{kessler2019models,hlozek2023results}, and the UCR Time Series Archive \citep{dau2019ucr}.
 
 \bibliography{references}
 \bibliographystyle{icml2026}

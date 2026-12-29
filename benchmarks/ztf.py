@@ -1,6 +1,6 @@
 """ZTF Bright Transient Survey benchmark (the public FLARE benchmark) as a forecasting task.
 
-For every spectroscopically classified object of the benchmark (10,497 objects, six classes) and every
+For every spectroscopically classified object of the benchmark (10,497 total objects across six classes, of which 10,492 have valid day-5 prefixes with later targets) and every
 forecast origin h in {5, 10, 15, 20, 30} days after the first detection:
   * inputs: FLARE's prefix-causal feature vector (flare.analysis.feature_frame on the detections up to h,
     with the catalogue context of the benchmark), exactly the inference path of the FLARE forecaster;

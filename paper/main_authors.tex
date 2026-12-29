@@ -1,3 +1,4 @@
+\pdfsuppressptexinfo=15
 \documentclass{article}
 
 \usepackage{microtype}
@@ -9,6 +10,7 @@
 \usepackage{colortbl}
 \usepackage{float}
 \usepackage{placeins}
+\usepackage{balance}
 \usepackage{hyperref}
 \newcommand{\theHalgorithm}{\arabic{algorithm}}
 % Use \usepackage[accepted]{icml2026} for the camera-ready version.
@@ -52,6 +54,7 @@
 \crefname{appendix}{Appendix}{Appendices}
 \Crefname{appendix}{Appendix}{Appendices}
 
+\newif\ifgamutanon\gamutanonfalse
 \newcommand{\gamut}{GAMUT}
 \newcommand{\gamutrepo}{\url{https://github.com/appleweiping/GAMUT}}
 \newcommand{\R}{\mathbb{R}}
@@ -92,6 +95,9 @@
 \input{sections/experiments}
 \input{sections/related}
 \input{sections/conclusion}
+
+\clearpage
+\nobalance
 
 \section*{Impact Statement}
 \input{sections/impact}

@@ -300,44 +300,10 @@ def main():
         for idx, k in enumerate(t_keys):
             r = res[k]
             pre = "\\rowcolor{gray!12}" if k == "s2|ivap" else ""
-            ci_str = f"[{f4(r['ece_ci'][0])}, {f4(r['ece_ci'][1])}]"
             tex_rows.append(
-                f"{pre}{h} & {r['display']} & {ece_s[idx]} & {ci_str} & {bri_s[idx]} & "
+                f"{pre}{h} & {r['display']} & {ece_s[idx]} & {f4(r['ece_ci'][0])} & {f4(r['ece_ci'][1])} & {bri_s[idx]} & "
                 f"{ll_s[idx]} & {auc_s[idx]} & {f2(r['slope'])} \\\\"
             )
-
-        # Relative improvement row vs strongest external deployed baseline
-        ours_idx = t_keys.index("s2|ivap")
-        ext_idx = [i for i, k in enumerate(t_keys) if k in ext_keys]
-        rel_cells = []
-        # ECE (lower is better)
-        best_ext_ece = min(ece_v[i] for i in ext_idx)
-        if ece_v[ours_idx] < best_ext_ece - 1e-9:
-            rel_cells.append(f"\\textcolor[HTML]{{FF0000}}{{\\textbf{{+{100.0 * (best_ext_ece - ece_v[ours_idx]) / best_ext_ece:.2f}\\%}}}}")
-        else:
-            rel_cells.append("--")
-        rel_cells.append("--")  # 95% CI
-        # Brier (lower is better)
-        best_ext_bri = min(bri_v[i] for i in ext_idx)
-        if bri_v[ours_idx] < best_ext_bri - 1e-9:
-            rel_cells.append(f"\\textcolor[HTML]{{FF0000}}{{\\textbf{{+{100.0 * (best_ext_bri - bri_v[ours_idx]) / best_ext_bri:.2f}\\%}}}}")
-        else:
-            rel_cells.append("--")
-        # Log loss (lower is better)
-        best_ext_ll = min(ll_v[i] for i in ext_idx)
-        if ll_v[ours_idx] < best_ext_ll - 1e-9:
-            rel_cells.append(f"\\textcolor[HTML]{{FF0000}}{{\\textbf{{+{100.0 * (best_ext_ll - ll_v[ours_idx]) / best_ext_ll:.2f}\\%}}}}")
-        else:
-            rel_cells.append("--")
-        # AUC (higher is better)
-        best_ext_auc = max(auc_v[i] for i in ext_idx)
-        if auc_v[ours_idx] > best_ext_auc + 1e-9:
-            rel_cells.append(f"\\textcolor[HTML]{{FF0000}}{{\\textbf{{+{100.0 * (auc_v[ours_idx] - best_ext_auc) / best_ext_auc:.2f}\\%}}}}")
-        else:
-            rel_cells.append("--")
-        rel_cells.append("--")  # Slope
-
-        tex_rows.append(f"{h} & Relative improvement & " + " & ".join(rel_cells) + " \\\\")
         tex_rows.append("\\midrule")
 
         tag = {5: "Five", 10: "Ten"}[h]
@@ -370,6 +336,14 @@ def main():
         })
         figdata[h] = {n: (np.asarray(te[n].to_numpy(), float), yt) for n in ("s0|None", "s2|None", "s2|ivap")}
 
+    bin_words = {
+        (0, 5): "zero of five",
+        (1, 5): "one of five",
+        (2, 5): "two of five",
+        (3, 5): "three of five",
+        (4, 5): "four of five",
+        (5, 5): "all five",
+    }
     for h, r in report.items():
         tag = {5: "Five", 10: "Ten"}[h]
         a_ = r["methods"]["s2_argmax|ivap"]["brier"]
@@ -379,7 +353,7 @@ def main():
             if nm not in r["methods"]:
                 continue
             pr = r["methods"][nm]["prof"]
-            macros[f"Clo{tag}Prof{mac}"] = f"{pr['n_ok']}/{pr['n_bins']}"
+            macros[f"Clo{tag}Prof{mac}"] = bin_words.get((pr["n_ok"], pr["n_bins"]), f"{pr['n_ok']} of {pr['n_bins']}")
             macros[f"Clo{tag}ProfDev{mac}"] = f4(pr["max_abs_dev"])
         for nm, mac in (("s0|None", "Dep"), ("s0|ivap", "DepVA"), ("s2|ivap", "Ours")):
             sl = r["methods"][nm]["per_class"].get("SLSN")
@@ -397,10 +371,12 @@ def main():
         tex_rows.pop()
     tex = (
         "\\begin{table}[!htbp]\n\\centering\n"
-        "\\caption{Next-observation set-closure probability on FLARE's ZTF-BTS test split (calibrators fitted on the validation split): probability that the deployed 90\\% conformal classification set narrows to a singleton after the transient's real next detection. ECE uses 15 equal-mass bins with object-level 95\\% bootstrap intervals; \\emph{Slope} denotes logistic calibration slope ($1.00$ is ideal). Boldface and underlining mark the best and runner-up methods per origin; \\emph{Relative improvement} compares our mixture against the strongest deployed baseline.}\n"
+        "\\caption{Next-observation set-closure probability on FLARE's ZTF-BTS test split: ECE (15 equal-mass bins with object-level 95\\% bootstrap bounds), Brier score, log loss, AUC, and logistic calibration slope ($1.00$ ideal). Boldface marks best and underlining marks runner-up per origin.}\n"
         "\\label{tab:closure}\n\\scriptsize\n"
-        "\\resizebox{\\columnwidth}{!}{%\n\\begin{tabular}{rlcccccc}\n\\toprule\n"
-        "Day & Method & ECE $\\downarrow$ & 95\\% CI & Brier $\\downarrow$ & Log loss $\\downarrow$ & AUC $\\uparrow$ & Slope \\\\\n\\midrule\n"
+        "\\resizebox{\\columnwidth}{!}{%\n\\begin{tabular}{rlccccccc}\n\\toprule\n"
+        " & & & \\multicolumn{2}{c}{ECE 95\\% CI} & & & & \\\\\n"
+        "\\cmidrule(lr){4-5}\n"
+        "Day & Method & ECE $\\downarrow$ & Low & High & Brier $\\downarrow$ & Log loss $\\downarrow$ & AUC $\\uparrow$ & Slope \\\\\n\\midrule\n"
         + "\n".join(tex_rows)
         + "\n\\bottomrule\n\\end{tabular}}\n\\end{table}\n"
     )

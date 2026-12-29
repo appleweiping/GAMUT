@@ -320,8 +320,6 @@ def _build_comparison_rows(R, benches, valid_cutoff: float = 90.0):
         lines.append(pre + disp + " & " + " & ".join(styled_mat[i]) + " \\\\")
         if key in ("DCP", "CPTC", "MaxClassCP", "MaxClassCP + C1"):
             lines.append("\\midrule")
-    lines.append("\\midrule")
-    lines.append("Relative improvement & " + " & ".join(rel_imp_cells) + " \\\\")
 
     # Oracle reference separated cleanly below \midrule
     ora_cells = []
@@ -342,7 +340,7 @@ def main_table(R):
     body = _build_comparison_rows(R, MAIN, valid_cutoff=90.0)
     tex = f"""\\begin{{table*}}[t]
 \\centering
-\\caption{{Aggregate performance across the six main benchmarks and all forecast origins ({n['n'] if n else 0} settings per nominal level). \\emph{{Valid}}: percentage of settings with no significantly under-covered class (95\\% object-level bootstrap upper bound $\\ge 1-\\alpha$). \\emph{{Worst}}: mean worst-class coverage across settings. \\emph{{CCG}}: mean absolute class-coverage gap. \\emph{{Cells}}: mean number of significantly under-covered (class, lead-time bin) cells per setting. \\emph{{Width}}: mean band length relative to deployed FLARE. Rows are grouped into deployed/membership-blind, probability-conditioned, latent-class-valid, controlled \\emph{{+\\,C1}} variants, \\gamut{{}}, and a non-competing oracle reference requiring true test labels. Boldface and underlining mark the best and runner-up deployable methods (among methods with $\\ge 90\\%$ empirical validity for CCG, Cells, and Width); \\emph{{Relative improvement}} compares \\gamut{{}} against the strongest valid external baseline.}}
+\\caption{{Aggregate forecast calibration across the six main benchmarks ({n['n'] if n else 0} benchmark--origin settings per nominal level). Columns report empirical class validity (\\emph{{Valid}}, \\%), mean worst-class coverage (\\emph{{Worst}}), mean class-coverage gap (\\emph{{CCG}}), under-covered (class, lead-time bin) cells per setting (\\emph{{Cells}}), and band width relative to FLARE (\\emph{{Width}}). Boldface marks best and underlining marks runner-up among deployable methods ($\\ge 90\\%$ validity for CCG, Cells, and Width).}}
 \\label{{tab:main}}
 \\small
 \\setlength{{\\tabcolsep}}{{4.5pt}}
@@ -427,35 +425,79 @@ Variant & Valid (\\%) $\\uparrow$ & Worst & CCG $\\downarrow$ & Cells $\\downarr
 
 def per_bench_table(R, benches, label, caption, methods):
     out = []
+    nb = len(benches)
     for a in LEVELS:
-        lines = []
-        for key, disp in methods:
-            cells = []
+        deploy_m = [(k, d) for k, d in methods if k != ORACLE[0]]
+        ora_m = [(k, d) for k, d in methods if k == ORACLE[0]]
+        w_mat, rw_mat, w_txt, rw_txt = [], [], [], []
+        for key, _ in deploy_m:
+            w_row, rw_row, wt_row, rwt_row = [], [], [], []
             for b in benches:
                 S = [h for (bb, h) in settings(R, [b], a, need=(key, "FLARE"))]
                 if not S:
-                    cells.append("--")
-                    continue
-                w = np.min([R[(b, h, a)][key]["worst_class"] for h in S])
-                rw = np.mean([R[(b, h, a)][key]["width"] / R[(b, h, a)]["FLARE"]["width"] for h in S])
-                cells.append(f"{f4(w)} / {f2(rw)}")
+                    w_row.append(float("nan"))
+                    rw_row.append(float("nan"))
+                    wt_row.append("--")
+                    rwt_row.append("--")
+                else:
+                    wv = float(np.min([R[(b, h, a)][key]["worst_class"] for h in S]))
+                    rwv = float(np.mean([R[(b, h, a)][key]["width"] / R[(b, h, a)]["FLARE"]["width"] for h in S]))
+                    w_row.append(r4(wv))
+                    rw_row.append(r2(rwv))
+                    wt_row.append(f4(wv))
+                    rwt_row.append(f2(rwv))
+            w_mat.append(w_row)
+            rw_mat.append(rw_row)
+            w_txt.append(wt_row)
+            rw_txt.append(rwt_row)
+
+        n_dep = len(deploy_m)
+        w_sty = [list(r) for r in w_txt]
+        rw_sty = [list(r) for r in rw_txt]
+        for j in range(nb):
+            w_col = [w_mat[i][j] for i in range(n_dep)]
+            bw1, bw2 = _rank_marks(w_col, higher=True)
+            elig_w = [np.isfinite(w_mat[i][j]) and w_mat[i][j] >= (1.0 - a - TOL[a] - 0.015) for i in range(n_dep)]
+            rw_col = [rw_mat[i][j] for i in range(n_dep)]
+            br1, br2 = _rank_marks(rw_col, higher=False, eligible=elig_w)
+            for i in range(n_dep):
+                w_sty[i][j] = _style_cell(w_txt[i][j], w_col[i], bw1, bw2, True)
+                rw_sty[i][j] = _style_cell(rw_txt[i][j], rw_col[i], br1, br2, elig_w[i])
+
+        lines = []
+        for i, (key, disp) in enumerate(deploy_m):
             pre = "\\rowcolor{gray!12}" if key == "GAMUT" else ""
-            if key == ORACLE[0]:
-                lines.append("\\midrule")
-                lines.append(f"\\textcolor{{gray}}{{{disp}}} & " + " & ".join(cells) + " \\\\")
-            else:
-                lines.append(pre + disp + " & " + " & ".join(cells) + " \\\\")
-        out.append(f"\\multicolumn{{{len(benches) + 1}}}{{l}}{{\\textit{{{int(round(100 * (1 - a)))}\\% bands}}}} \\\\\n\\midrule\n" + "\n".join(lines))
+            pairs = [f"{w_sty[i][j]} & {rw_sty[i][j]}" for j in range(nb)]
+            lines.append(pre + disp + " & " + " & ".join(pairs) + " \\\\")
+        for key, disp in ora_m:
+            pairs = []
+            for b in benches:
+                S = [h for (bb, h) in settings(R, [b], a, need=(key, "FLARE"))]
+                if not S:
+                    pairs.append("-- & --")
+                else:
+                    wv = np.min([R[(b, h, a)][key]["worst_class"] for h in S])
+                    rwv = np.mean([R[(b, h, a)][key]["width"] / R[(b, h, a)]["FLARE"]["width"] for h in S])
+                    pairs.append(f"{f4(wv)} & {f2(rwv)}")
+            lines.append("\\midrule")
+            lines.append(f"\\textcolor{{gray}}{{{disp}}} & " + " & ".join(pairs) + " \\\\")
+        out.append(f"\\multicolumn{{{2 * nb + 1}}}{{l}}{{\\textit{{{int(round(100 * (1 - a)))}\\% bands}}}} \\\\\n\\midrule\n" + "\n".join(lines))
     body = "\n\\midrule\n".join(out)
+    hdr_top = " & ".join(f"\\multicolumn{{2}}{{c}}{{{BNAME[b]}}}" for b in benches)
+    cmids = "".join(f"\\cmidrule(lr){{{2 + 2 * j}-{3 + 2 * j}}}" for j in range(nb))
+    hdr_sub = " & ".join("Worst & Width" for _ in benches)
     tex = f"""\\begin{{table*}}[t]
 \\centering
 \\caption{{{caption}}}
 \\label{{{label}}}
 \\scriptsize
+\\setlength{{\\tabcolsep}}{{2.4pt}}
 \\resizebox{{\\textwidth}}{{!}}{{%
-\\begin{{tabular}}{{l{'c' * len(benches)}}}
+\\begin{{tabular}}{{l{'cc' * nb}}}
 \\toprule
-Method & {" & ".join(BNAME[b] for b in benches)} \\\\
+ & {hdr_top} \\\\
+{cmids}
+Method & {hdr_sub} \\\\
 \\midrule
 {body}
 \\bottomrule
@@ -723,20 +765,20 @@ def observation_table(R, M):
             mdev.append(abs(fl["marginal"] - (1 - a)))
             p_disp = METHOD_DISP.get(bestp[1], bestp[1])
             lines.append(
-                f"{int(round(100 * (1 - a)))}\\% & {h:g} & {f4(fl['marginal'])} & "
+                f"{int(round(100 * (1 - a)))} & {h:g} & {f4(fl['marginal'])} & "
                 + " & ".join(f4(fl["per_class"][c]) for c in fl["per_class"])
-                + f" & {f4(cor)} & {f4(mc)} & {fpct(f)} & {f4(bestp[0])} ({p_disp}) \\\\"
+                + f" & {f4(cor)} & {f4(mc)} & {f2(100.0 * f)} & {f4(bestp[0])} & {p_disp} \\\\"
             )
     cls = list(R[("ztf", hs[0], 0.32)]["FLARE"]["per_class"]) if hs else []
     tex = f"""\\begin{{table}}[!htbp]
 \\centering
-\\caption{{Observation study on ZTF-BTS: FLARE's forecast bands across origins, reporting point-pooled marginal and per-class coverage, coverage on correctly versus incorrectly classified objects, the misclassified fraction, and the highest worst-class coverage among all five probability-conditioned baselines.}}
+\\caption{{Observation study on ZTF-BTS: FLARE's forecast bands across origins, reporting point-pooled marginal and per-class coverage, coverage on correctly versus incorrectly classified objects, misclassified percentage, highest worst-class coverage among probability-conditioned baselines, and the winning probability-conditioned method.}}
 \\label{{tab:observation}}
 \\scriptsize
 \\resizebox{{\\textwidth}}{{!}}{{%
-\\begin{{tabular}}{{llc{'c' * len(cls)}cccl}}
+\\begin{{tabular}}{{ccc{'c' * len(cls)}ccccl}}
 \\toprule
-Level & Origin (d) & Marg. & {' & '.join(cls_disp(c) for c in cls)} & Correct & Miscl. & Miscl. frac. & Best prob.-conditioned worst \\\\
+Level (\\%) & Origin (d) & Marg. & {' & '.join(cls_disp(c) for c in cls)} & Correct & Miscl. & Miscl. (\\%) & Prob. Worst & Best Prob. Method \\\\
 \\midrule
 {chr(10).join(lines)}
 \\bottomrule
@@ -771,32 +813,63 @@ def ablation_full(R, M):
         "GAMUT w/o leave-one-object-out laws (in-sample)": "w/o C1 leave-one-object-out laws",
         "GAMUT w/o adaptive cells (fixed lead bins)": "w/o C3 adaptive horizon cells",
     })
+    nb = len(MAIN)
     blocks = []
     for a in LEVELS:
-        lines = []
+        w_mat, rw_mat, cd_mat = [], [], []
+        w_txt, rw_txt, cd_txt = [], [], []
         for k in keys:
-            cells = []
+            wr, rwr, cdr, wt, rwt, cdt = [], [], [], [], [], []
             for b in MAIN:
                 S = [h for (bb, h) in settings(R, [b], a, need=(k, "GAMUT"))]
                 if not S:
-                    cells.append("--")
+                    wr.append(float("nan")); rwr.append(float("nan")); cdr.append(float("nan"))
+                    wt.append("--"); rwt.append("--"); cdt.append("--")
                     continue
-                w = np.min([R[(b, h, a)][k]["worst_class"] for h in S])
-                rw = np.mean([R[(b, h, a)][k]["width"] / R[(b, h, a)]["GAMUT"]["width"] for h in S])
-                cd = [cell_stats(b, h, a, [k]).get(k, (np.nan, np.nan))[0] for h in S]
-                cells.append(f"{f4(w)} / {f2(rw)} / {f4(np.nanmean(cd))}")
+                w = float(np.min([R[(b, h, a)][k]["worst_class"] for h in S]))
+                rw = float(np.mean([R[(b, h, a)][k]["width"] / R[(b, h, a)]["GAMUT"]["width"] for h in S]))
+                cd = float(np.nanmean([cell_stats(b, h, a, [k]).get(k, (np.nan, np.nan))[0] for h in S]))
+                wr.append(r4(w)); rwr.append(r2(rw)); cdr.append(r4(cd))
+                wt.append(f4(w)); rwt.append(f2(rw)); cdt.append(f4(cd))
+            w_mat.append(wr); rw_mat.append(rwr); cd_mat.append(cdr)
+            w_txt.append(wt); rw_txt.append(rwt); cd_txt.append(cdt)
+
+        nr = len(keys)
+        ws, rws, cds = [list(r) for r in w_txt], [list(r) for r in rw_txt], [list(r) for r in cd_txt]
+        for j in range(nb):
+            wc = [w_mat[i][j] for i in range(nr)]
+            bw1, bw2 = _rank_marks(wc, higher=True)
+            elig = [np.isfinite(w_mat[i][j]) and w_mat[i][j] >= (1.0 - a - TOL[a] - 0.015) for i in range(nr)]
+            rwc = [rw_mat[i][j] for i in range(nr)]
+            br1, br2 = _rank_marks(rwc, higher=False, eligible=elig)
+            cdc = [cd_mat[i][j] for i in range(nr)]
+            bc1, bc2 = _rank_marks(cdc, higher=False, eligible=elig)
+            for i in range(nr):
+                ws[i][j] = _style_cell(w_txt[i][j], wc[i], bw1, bw2, True)
+                rws[i][j] = _style_cell(rw_txt[i][j], rwc[i], br1, br2, elig[i])
+                cds[i][j] = _style_cell(cd_txt[i][j], cdc[i], bc1, bc2, elig[i])
+
+        lines = []
+        for i, k in enumerate(keys):
             pre = "\\rowcolor{gray!12}" if k == "GAMUT" else ""
-            lines.append(pre + disp.get(k, k) + " & " + " & ".join(cells) + " \\\\")
-        blocks.append(f"\\multicolumn{{{len(MAIN) + 1}}}{{l}}{{\\textit{{{int(round(100 * (1 - a)))}\\% bands}}}} \\\\\n\\midrule\n" + "\n".join(lines))
+            triples = [f"{ws[i][j]} & {rws[i][j]} & {cds[i][j]}" for j in range(nb)]
+            lines.append(pre + disp.get(k, k) + " & " + " & ".join(triples) + " \\\\")
+        blocks.append(f"\\multicolumn{{{3 * nb + 1}}}{{l}}{{\\textit{{{int(round(100 * (1 - a)))}\\% bands}}}} \\\\\n\\midrule\n" + "\n".join(lines))
+    hdr_top = " & ".join(f"\\multicolumn{{3}}{{c}}{{{BNAME[b]}}}" for b in MAIN)
+    cmids = "".join(f"\\cmidrule(lr){{{2 + 3 * j}-{4 + 3 * j}}}" for j in range(nb))
+    hdr_sub = " & ".join("Worst & Wid. & Dev." for _ in MAIN)
     tex = f"""\\begin{{table}}[!htbp]
 \\centering
-\\caption{{Extended ablations per benchmark: worst-class coverage (minimum across origins) / band length relative to \\gamut{{}} / mean absolute deviation from nominal coverage across (class, lead-time bin) cells with at least 40 objects.}}
+\\caption{{Extended ablations per benchmark: dedicated numeric subcolumns report worst-class coverage across origins (\\emph{{Worst}}), band width relative to \\gamut{{}} (\\emph{{Wid.}}), and mean absolute cell-coverage deviation across populated cells (\\emph{{Dev.}}).}}
 \\label{{tab:ablation_full}}
 \\scriptsize
+\\setlength{{\\tabcolsep}}{{2.0pt}}
 \\resizebox{{\\textwidth}}{{!}}{{%
-\\begin{{tabular}}{{l{'c' * len(MAIN)}}}
+\\begin{{tabular}}{{l{'ccc' * nb}}}
 \\toprule
-Variant & {' & '.join(BNAME[b] for b in MAIN)} \\\\
+ & {hdr_top} \\\\
+{cmids}
+Variant & {hdr_sub} \\\\
 \\midrule
 {(chr(10) + '\\midrule' + chr(10)).join(blocks)}
 \\bottomrule
@@ -981,8 +1054,8 @@ def synthetic_table(R, M):
                     errs.append(abs(d["empirical"][c] - d["predicted"][c]))
                 m_disp = METHOD_DISP.get(m, m)
                 plines.append(
-                    f"{kappa} & {int(round(100 * (1 - a)))}\\% & {m_disp} & "
-                    + " & ".join(f"{f4(d['empirical'][c])} / {f4(d['predicted'][c])}" for c in ("0", "1", "2"))
+                    f"{kappa} & {int(round(100 * (1 - a)))} & {m_disp} & "
+                    + " & ".join(f"{f4(d['empirical'][c])} & {f4(d['predicted'][c])}" for c in ("0", "1", "2"))
                     + " \\\\"
                 )
             plines.append("\\midrule")
@@ -1011,12 +1084,14 @@ $\\kappa$ & Level & Method & common & medium & rare & Width & Empty \\\\
 
 \\begin{{table}}[!htbp]
 \\centering
-\\caption{{Verification of \\cref{{prop:gap}} on the synthetic suite: empirical / theoretically predicted class coverage computed from the exact data-generating posterior and conditional residual laws.}}
+\\caption{{Verification of \\cref{{prop:gap}} on the synthetic suite: dedicated numeric subcolumns report empirical (\\emph{{Emp.}}) and theoretically predicted (\\emph{{Pred.}}) class coverage computed from the exact data-generating posterior and conditional residual laws.}}
 \\label{{tab:prop2}}
 \\scriptsize
-\\begin{{tabular}}{{lllccc}}
+\\begin{{tabular}}{{cclcccccc}}
 \\toprule
-$\\kappa$ & Level & Method & common & medium & rare \\\\
+ & & & \\multicolumn{{2}}{{c}}{{common}} & \\multicolumn{{2}}{{c}}{{medium}} & \\multicolumn{{2}}{{c}}{{rare}} \\\\
+\\cmidrule(lr){{4-5}}\\cmidrule(lr){{6-7}}\\cmidrule(lr){{8-9}}
+$\\kappa$ & Level (\\%) & Method & Emp. & Pred. & Emp. & Pred. & Emp. & Pred. \\\\
 \\midrule
 {chr(10).join(plines)}
 \\bottomrule
@@ -1073,18 +1148,18 @@ def diag_macros(R, M):
                     it += d["iterations"]
             ncell = [max(d.get("cells", [0])) + 1 for d in D]
             excl = sum(len(d["excluded"]) for d in D)
-            rows.append(f"{BNAME.get(b, b)} & {h:g} & {int(round(100 * (1 - a)))}\\% & {disp} & {min(ncell)}--{max(ncell)} & {excl} \\\\")
+            rows.append(f"{BNAME.get(b, b)} & {h:g} & {int(round(100 * (1 - a)))} & {disp} & {min(ncell)} & {max(ncell)} & {excl} \\\\")
     if it:
         it = np.array(it)
         M["DualItersMedian"] = f"{int(np.median(it))}"
         M["DualItersCapPct"] = fpct(np.mean(it >= 100))
     tex = (
         "\\begingroup\n\\scriptsize\n"
-        "\\begin{longtable}{llllcc}\n"
-        "\\caption{Realised merged horizon cells (range across folds or rotations) and class--cell pairs excluded from $\\hat t_b$ because $n_{c,b}<1/\\alpha-1$ (summed across folds or rotations). Zero populated settings across all benchmarks and protocols required empty-cell threshold borrowing.}\n"
+        "\\begin{longtable}{lccclccc}\n"
+        "\\caption{Realised merged horizon cells (minimum and maximum across folds or rotations) and class--cell pairs excluded from $\\hat t_b$ because $n_{c,b}<1/\\alpha-1$ (summed across folds or rotations). Zero populated settings across all benchmarks and protocols required empty-cell threshold borrowing.}\n"
         "\\label{tab:excluded}\\\\\n"
-        "\\toprule\nBenchmark & Origin & Level & Variant & Cells & Excluded \\\\\n\\midrule\n\\endfirsthead\n"
-        "\\toprule\nBenchmark & Origin & Level & Variant & Cells & Excluded \\\\\n\\midrule\n\\endhead\n"
+        "\\toprule\nBenchmark & Origin & Level (\\%) & Variant & Min Cells & Max Cells & Excluded \\\\\n\\midrule\n\\endfirsthead\n"
+        "\\toprule\nBenchmark & Origin & Level (\\%) & Variant & Min Cells & Max Cells & Excluded \\\\\n\\midrule\n\\endhead\n"
         + "\n".join(rows)
         + "\n\\bottomrule\n\\end{longtable}\n\\par\\endgroup\n"
     )
@@ -1206,8 +1281,6 @@ def strict_table(M):
             srows.append("\\midrule")
         pre = "\\rowcolor{gray!12}" if k in ("GAMUT", "GAMUT-cert (split certificate)") else ""
         srows.append(f"{pre}{names[k]} & " + " & ".join(styled_mat[i]) + " \\\\")
-    srows.append("\\midrule")
-    srows.append("Relative improvement & " + " & ".join(rel_imp) + " \\\\")
     if any(("Oracle-true-class", a) in summ for a in LEVELS):
         ocells = []
         for a in LEVELS:
@@ -1222,17 +1295,18 @@ def strict_table(M):
 
     norig = len({x[3] for v in summ.values() for x in v})
     stex = (
-        "\\begin{table}[!htbp]\n\\centering\n"
-        f"\\caption{{Strict three-way split on ZTF-BTS across all {norig} forecast origins: percentage of origins with no significantly under-covered class, mean under-covered (class, lead-time bin) cells, and mean band width relative to FLARE. Only this protocol satisfies the disjoint-split premise of \\cref{{thm:valid}}; \\emph{{Relative improvement}} compares \\gamut{{}} (ours) against the best valid baseline.}}\n"
-        "\\label{tab:strictsum}\n\\footnotesize\n"
-        "\\begin{tabular}{lccc@{\\hspace{10pt}}ccc}\n\\toprule\n"
+        "\\begin{table}[t]\n\\centering\n"
+        f"\\caption{{Strict three-way split on ZTF-BTS across all {norig} forecast origins (satisfying \\cref{{thm:valid}}): percentage of valid origins, under-covered (class, bin) cells, and band width relative to FLARE.}}\n"
+        "\\label{tab:strictsum}\n\\scriptsize\n\\setlength{\\tabcolsep}{3.5pt}\n\\resizebox{\\columnwidth}{!}{%\n"
+        "\\begin{tabular}{lccc@{\\hspace{8pt}}ccc}\n\\toprule\n"
         " & \\multicolumn{3}{c}{68\\% bands} & \\multicolumn{3}{c}{95\\% bands} \\\\\n"
         "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}\n"
         "Method & Valid (\\%) $\\uparrow$ & Cells $\\downarrow$ & Width $\\downarrow$ & Valid (\\%) $\\uparrow$ & Cells $\\downarrow$ & Width $\\downarrow$ \\\\\n\\midrule\n"
         + "\n".join(srows)
-        + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n\\FloatBarrier\n"
+        + "\n\\bottomrule\n\\end{tabular}}\n\\end{table}\n"
     )
-    (PAPER / "tables" / "strict.tex").write_text(stex + tex)
+    (PAPER / "tables" / "strict_sum.tex").write_text(stex)
+    (PAPER / "tables" / "strict.tex").write_text(tex)
 
     for a, tag in ((0.32, "Sixtyeight"), (0.05, "Ninetyfive")):
         for k, mac in (
@@ -1264,7 +1338,7 @@ def is_macros(R, M):
             wins += bool(is_valid(r["GAMUT"], a, (b, h), "GAMUT") and g <= best)
             ratios.append(g / best)
         if n:
-            M[f"ISWinsGamut{tag}"] = f"{wins}/{n}"
+            M[f"ISWinsGamut{tag}"] = f"{wins} of {n}"
             M[f"ISMedRatio{tag}"] = f2(np.median(ratios))
             M[f"ISMaxRatio{tag}"] = f2(max(ratios))
     f = RES / "is_bootstrap.json"
@@ -1272,8 +1346,8 @@ def is_macros(R, M):
         d = json.loads(f.read_text())
         for a, tag in (("0.32", "Sixtyeight"), ("0.05", "Ninetyfive")):
             v = [x for k, x in d.items() if k.endswith("|" + a)]
-            M[f"ISBetter{tag}"] = f"{sum(x['better'] for x in v)}/{len(v)}"
-            M[f"ISWorse{tag}"] = f"{sum(x['worse'] for x in v)}/{len(v)}"
+            M[f"ISBetter{tag}"] = f"{sum(x['better'] for x in v)} of {len(v)}"
+            M[f"ISWorse{tag}"] = f"{sum(x['worse'] for x in v)} of {len(v)}"
 
 
 def extra_analysis_macros(M):
@@ -1286,7 +1360,7 @@ def extra_analysis_macros(M):
             d = json.loads(f.read_text())
             for a, tag in (("0.32", "Sixtyeight"), ("0.05", "Ninetyfive")):
                 v = [x for k, x in d.items() if k.endswith("|" + a)]
-                M[f"ISVs{c.replace('CP', '')}{mt}{tag}"] = f"{sum(x['better'] for x in v)}/{sum(x['worse'] for x in v)}"
+                M[f"ISVs{c.replace('CP', '')}{mt}{tag}"] = f"{sum(x['better'] for x in v)} wins vs.\\ {sum(x['worse'] for x in v)} losses"
     f = RES / "merged_cells.json"
     if f.exists():
         d = json.loads(f.read_text())
@@ -1396,7 +1470,7 @@ def extra_macros(R, M):
     M["MainValidTolGamutSixtyeight"] = fpct(tol("GAMUT", 0.32))
     M["MainValidTolGamutNinetyfive"] = fpct(tol("GAMUT", 0.05))
     S95 = settings(R, MAIN, 0.05, need=("GAMUT", "MDCP"))
-    M["NinetyfiveWiderThanMDCP"] = f"{sum(R[(b, h, 0.05)]['GAMUT']['width'] > R[(b, h, 0.05)]['MDCP']['width'] for b, h in S95)}/{len(S95)}"
+    M["NinetyfiveWiderThanMDCP"] = f"{sum(R[(b, h, 0.05)]['GAMUT']['width'] > R[(b, h, 0.05)]['MDCP']['width'] for b, h in S95)} of {len(S95)}"
     for key, mac in (("CPTC", "CPTC"), ("GAMUT-cert (split certificate)", "Cert")):
         for a, tag in ((0.32, "Sixtyeight"), (0.05, "Ninetyfive")):
             g = agg(R, MAIN, key, a)

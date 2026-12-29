@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering
-\caption{Aggregate performance across the six main benchmarks and all forecast origins (20 settings per nominal level). \emph{Valid}: percentage of settings with no significantly under-covered class (95\% object-level bootstrap upper bound $\ge 1-\alpha$). \emph{Worst}: mean worst-class coverage across settings. \emph{CCG}: mean absolute class-coverage gap. \emph{Cells}: mean number of significantly under-covered (class, lead-time bin) cells per setting. \emph{Width}: mean band length relative to deployed FLARE. Rows are grouped into deployed/membership-blind, probability-conditioned, latent-class-valid, controlled \emph{+\,C1} variants, \gamut{}, and a non-competing oracle reference requiring true test labels. Boldface and underlining mark the best and runner-up deployable methods (among methods with $\ge 90\%$ empirical validity for CCG, Cells, and Width); \emph{Relative improvement} compares \gamut{} against the strongest valid external baseline.}
+\caption{Aggregate forecast calibration across the six main benchmarks (20 benchmark--origin settings per nominal level). Columns report empirical class validity (\emph{Valid}, \%), mean worst-class coverage (\emph{Worst}), mean class-coverage gap (\emph{CCG}), under-covered (class, lead-time bin) cells per setting (\emph{Cells}), and band width relative to FLARE (\emph{Width}). Boldface marks best and underlining marks runner-up among deployable methods ($\ge 90\%$ validity for CCG, Cells, and Width).}
 \label{tab:main}
 \small
 \setlength{\tabcolsep}{4.5pt}
@@ -32,8 +32,6 @@ MDCP + C1 & \textbf{100.00} & 0.7024 & 0.1406 & 2.50 & 1.73 & \textbf{100.00} & 
 Max-class CP + C1 & \textbf{100.00} & 0.7511 & 0.1742 & \textbf{0.00} & 1.96 & \textbf{100.00} & 0.9684 & 0.0361 & \textbf{0.00} & 2.22 \\
 \midrule
 \rowcolor{gray!12}\gamut{} (ours) & \textbf{100.00} & 0.6714 & \textbf{0.0145} & \underline{0.20} & \textbf{1.09} & \underline{90.00} & 0.9488 & \textbf{0.0124} & \underline{0.85} & \textbf{1.36} \\
-\midrule
-Relative improvement & -- & -- & \textcolor[HTML]{FF0000}{\textbf{+86.07\%}} & -- & \textcolor[HTML]{FF0000}{\textbf{+26.35\%}} & -- & -- & \textcolor[HTML]{FF0000}{\textbf{+51.18\%}} & -- & \textcolor[HTML]{FF0000}{\textbf{+8.72\%}} \\
 \midrule
 \textcolor{gray}{True-class Mondrian (oracle)} & 85.00 & 0.6330 & 0.0079 & 1.60 & 1.00 & 90.00 & 0.9256 & 0.0044 & 0.20 & 1.02 \\
 \bottomrule
